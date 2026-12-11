@@ -1,0 +1,3130 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:Inter,system-ui,sans-serif;margin:0;color:#18181b}</style></head><body><div style="max-width:760px;margin:40px auto;padding:0 24px"><h1>Personal Portfolio Website</h1>
+<p><strong>University Web Development Project</strong></p>
+<p><strong>Technology:</strong> HTML5, CSS3, JavaScript, PHP and MySQL<br/>
+<strong>Project Type:</strong> Dynamic Personal Portfolio Website<br/>
+<strong>Sample Portfolio Owner:</strong> Arafat Rahman<br/>
+<strong>Presentation Language:</strong> English<br/>
+<strong>Recommended Environment:</strong> XAMPP with PHP 8+ and MySQL/MariaDB</p>
+<h2>Project Summary</h2>
+<p>This project is a responsive personal portfolio website developed with HTML, CSS, JavaScript, PHP and MySQL. It allows a developer to introduce himself, display technical skills, publish portfolio projects and receive messages from visitors.</p>
+<p>The frontend provides a responsive single-page experience. PHP handles form submission, authentication and database operations. MySQL stores projects, administrator credentials and contact messages.</p>
+<p>The package includes nine source files, a database schema, installation instructions, a complete academic report and a 12-slide English presentation.</p>
+<hr/>
+<h1>Part A: Source Code</h1>
+<h2>1. Project Features</h2>
+<ul>
+<li>Responsive personal portfolio homepage</li>
+<li>Dynamic projects loaded from MySQL</li>
+<li>About, skills, services and contact sections</li>
+<li>Working contact form</li>
+<li>Client-side and server-side validation</li>
+<li>Success and error notifications</li>
+<li>Secure MySQL prepared statements</li>
+<li>Password-protected admin dashboard</li>
+<li>Add, edit and delete portfolio projects</li>
+<li>Read and delete visitor messages</li>
+<li>Mobile navigation menu</li>
+<li>Dark and light theme</li>
+<li>Project category filtering</li>
+<li>Basic protection against SQL injection and XSS</li>
+</ul>
+<h2>2. Project Folder Structure</h2>
+<pre><code class="language-text">personal-portfolio/
+├── admin.php
+├── database.sql
+├── db.php
+├── delete_message.php
+├── delete_project.php
+├── index.php
+├── logout.php
+├── save_project.php
+├── script.js
+├── style.css
+└── submit_contact.php
+</code></pre>
+<h2>3. Database Schema</h2>
+<p>Create a file named <code>database.sql</code>.</p>
+<pre><code class="language-sql">CREATE DATABASE IF NOT EXISTS portfolio_db
+CHARACTER SET utf8mb4
+COLLATE utf8mb4_unicode_ci;
+
+USE portfolio_db;
+
+CREATE TABLE IF NOT EXISTS admins (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS projects (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(120) NOT NULL,
+    category VARCHAR(50) NOT NULL,
+    description TEXT NOT NULL,
+    technologies VARCHAR(255) NOT NULL,
+    project_url VARCHAR(255) DEFAULT &#x27;#&#x27;,
+    image_url VARCHAR(500) DEFAULT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS messages (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(150) NOT NULL,
+    subject VARCHAR(150) NOT NULL,
+    message TEXT NOT NULL,
+    is_read TINYINT(1) NOT NULL DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+INSERT INTO projects
+(title, category, description, technologies, project_url, image_url)
+VALUES
+(
+    &#x27;E-Commerce Website&#x27;,
+    &#x27;Full Stack&#x27;,
+    &#x27;A responsive online store with product listings, shopping cart and order-management features.&#x27;,
+    &#x27;HTML, CSS, JavaScript, PHP, MySQL&#x27;,
+    &#x27;#&#x27;,
+    &#x27;https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&amp;fit=crop&amp;w=900&amp;q=80&#x27;
+),
+(
+    &#x27;University Management System&#x27;,
+    &#x27;Web Application&#x27;,
+    &#x27;A web application for managing student information, courses, attendance and academic records.&#x27;,
+    &#x27;PHP, MySQL, JavaScript&#x27;,
+    &#x27;#&#x27;,
+    &#x27;https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&amp;fit=crop&amp;w=900&amp;q=80&#x27;
+),
+(
+    &#x27;Weather Dashboard&#x27;,
+    &#x27;Frontend&#x27;,
+    &#x27;A clean weather dashboard that presents current weather information in a responsive interface.&#x27;,
+    &#x27;HTML, CSS, JavaScript&#x27;,
+    &#x27;#&#x27;,
+    &#x27;https://images.unsplash.com/photo-1504608524841-42fe6f032b4b?auto=format&amp;fit=crop&amp;w=900&amp;q=80&#x27;
+);
+</code></pre>
+<h2>4. Database Connection</h2>
+<p>Create <code>db.php</code>.</p>
+<pre><code class="language-php">&lt;?php
+declare(strict_types=1);
+
+$host = &#x27;localhost&#x27;;
+$dbname = &#x27;portfolio_db&#x27;;
+$username = &#x27;root&#x27;;
+$password = &#x27;&#x27;;
+
+try {
+    $pdo = new PDO(
+        &quot;mysql:host={$host};dbname={$dbname};charset=utf8mb4&quot;,
+        $username,
+        $password,
+        [
+            PDO::ATTR_ERRMODE =&gt; PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE =&gt; PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES =&gt; false
+        ]
+    );
+} catch (PDOException $exception) {
+    exit(&#x27;Database connection failed. Check db.php and MySQL.&#x27;);
+}
+</code></pre>
+<h2>5. Main Portfolio Page</h2>
+<p>Create <code>index.php</code>.</p>
+<pre><code class="language-php">&lt;?php
+declare(strict_types=1);
+
+require_once &#x27;db.php&#x27;;
+
+$projects = $pdo
+    -&gt;query(&#x27;SELECT * FROM projects ORDER BY created_at DESC&#x27;)
+    -&gt;fetchAll();
+
+$status = $_GET[&#x27;status&#x27;] ?? &#x27;&#x27;;
+?&gt;
+&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+    &lt;meta charset=&quot;UTF-8&quot;&gt;
+    &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
+
+    &lt;meta
+        name=&quot;description&quot;
+        content=&quot;Arafat Rahman&#x27;s personal portfolio featuring web development projects, skills and contact information.&quot;
+    &gt;
+
+    &lt;title&gt;Arafat Rahman | Web Developer&lt;/title&gt;
+
+    &lt;link rel=&quot;preconnect&quot; href=&quot;https://fonts.googleapis.com&quot;&gt;
+    &lt;link rel=&quot;preconnect&quot; href=&quot;https://fonts.gstatic.com&quot; crossorigin&gt;
+
+    &lt;link
+        href=&quot;https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=Space+Grotesk:wght@600;700&amp;display=swap&quot;
+        rel=&quot;stylesheet&quot;
+    &gt;
+
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;style.css&quot;&gt;
+&lt;/head&gt;
+
+&lt;body&gt;
+    &lt;header class=&quot;site-header&quot;&gt;
+        &lt;nav class=&quot;navbar container&quot; aria-label=&quot;Main navigation&quot;&gt;
+            &lt;a href=&quot;#home&quot; class=&quot;logo&quot;&gt;AR&lt;span&gt;.&lt;/span&gt;&lt;/a&gt;
+
+            &lt;button
+                class=&quot;menu-button&quot;
+                id=&quot;menuButton&quot;
+                type=&quot;button&quot;
+                aria-label=&quot;Open navigation menu&quot;
+                aria-expanded=&quot;false&quot;
+            &gt;
+                &lt;span&gt;&lt;/span&gt;
+                &lt;span&gt;&lt;/span&gt;
+                &lt;span&gt;&lt;/span&gt;
+            &lt;/button&gt;
+
+            &lt;div class=&quot;nav-links&quot; id=&quot;navLinks&quot;&gt;
+                &lt;a href=&quot;#home&quot;&gt;Home&lt;/a&gt;
+                &lt;a href=&quot;#about&quot;&gt;About&lt;/a&gt;
+                &lt;a href=&quot;#skills&quot;&gt;Skills&lt;/a&gt;
+                &lt;a href=&quot;#projects&quot;&gt;Projects&lt;/a&gt;
+                &lt;a href=&quot;#contact&quot;&gt;Contact&lt;/a&gt;
+                &lt;a href=&quot;admin.php&quot; class=&quot;nav-admin&quot;&gt;Admin&lt;/a&gt;
+            &lt;/div&gt;
+
+            &lt;button
+                class=&quot;theme-button&quot;
+                id=&quot;themeButton&quot;
+                type=&quot;button&quot;
+                aria-label=&quot;Switch theme&quot;
+            &gt;
+                &lt;span id=&quot;themeIcon&quot;&gt;☾&lt;/span&gt;
+            &lt;/button&gt;
+        &lt;/nav&gt;
+    &lt;/header&gt;
+
+    &lt;main&gt;
+        &lt;section class=&quot;hero section&quot; id=&quot;home&quot;&gt;
+            &lt;div class=&quot;container hero-grid&quot;&gt;
+                &lt;div class=&quot;hero-content reveal&quot;&gt;
+                    &lt;p class=&quot;eyebrow&quot;&gt;Hello, I am&lt;/p&gt;
+
+                    &lt;h1&gt;
+                        Arafat Rahman
+                        &lt;span&gt;Web Developer&lt;/span&gt;
+                    &lt;/h1&gt;
+
+                    &lt;p class=&quot;hero-description&quot;&gt;
+                        I design and develop responsive, accessible and
+                        database-driven websites using modern web technologies.
+                    &lt;/p&gt;
+
+                    &lt;div class=&quot;hero-actions&quot;&gt;
+                        &lt;a href=&quot;#projects&quot; class=&quot;button button-primary&quot;&gt;
+                            View My Projects
+                        &lt;/a&gt;
+
+                        &lt;a href=&quot;#contact&quot; class=&quot;button button-secondary&quot;&gt;
+                            Contact Me
+                        &lt;/a&gt;
+                    &lt;/div&gt;
+
+                    &lt;div class=&quot;hero-proof&quot;&gt;
+                        &lt;div&gt;
+                            &lt;strong&gt;06+&lt;/strong&gt;
+                            &lt;span&gt;Projects&lt;/span&gt;
+                        &lt;/div&gt;
+
+                        &lt;div&gt;
+                            &lt;strong&gt;05&lt;/strong&gt;
+                            &lt;span&gt;Core Technologies&lt;/span&gt;
+                        &lt;/div&gt;
+
+                        &lt;div&gt;
+                            &lt;strong&gt;100%&lt;/strong&gt;
+                            &lt;span&gt;Responsive&lt;/span&gt;
+                        &lt;/div&gt;
+                    &lt;/div&gt;
+                &lt;/div&gt;
+
+                &lt;div class=&quot;hero-visual reveal&quot;&gt;
+                    &lt;div class=&quot;profile-frame&quot;&gt;
+                        &lt;div class=&quot;profile-placeholder&quot;&gt;
+                            &lt;span&gt;AR&lt;/span&gt;
+                            &lt;p&gt;Web Developer&lt;/p&gt;
+                        &lt;/div&gt;
+                    &lt;/div&gt;
+
+                    &lt;div class=&quot;code-card&quot;&gt;
+                        &lt;span&gt;&amp;lt;developer&amp;gt;&lt;/span&gt;
+                        &lt;strong&gt;Ideas into websites&lt;/strong&gt;
+                        &lt;span&gt;&amp;lt;/developer&amp;gt;&lt;/span&gt;
+                    &lt;/div&gt;
+                &lt;/div&gt;
+            &lt;/div&gt;
+        &lt;/section&gt;
+
+        &lt;section class=&quot;section about&quot; id=&quot;about&quot;&gt;
+            &lt;div class=&quot;container two-column&quot;&gt;
+                &lt;div class=&quot;section-heading reveal&quot;&gt;
+                    &lt;p class=&quot;eyebrow&quot;&gt;About Me&lt;/p&gt;
+                    &lt;h2&gt;Building useful digital experiences&lt;/h2&gt;
+                &lt;/div&gt;
+
+                &lt;div class=&quot;about-copy reveal&quot;&gt;
+                    &lt;p&gt;
+                        I am a university student and aspiring full-stack web
+                        developer. I enjoy converting practical ideas into
+                        interactive websites and web applications.
+                    &lt;/p&gt;
+
+                    &lt;p&gt;
+                        My current focus is frontend development with HTML,
+                        CSS and JavaScript, supported by PHP and MySQL for
+                        server-side functionality and data management.
+                    &lt;/p&gt;
+
+                    &lt;a href=&quot;#contact&quot; class=&quot;text-link&quot;&gt;
+                        Discuss a project &lt;span&gt;→&lt;/span&gt;
+                    &lt;/a&gt;
+                &lt;/div&gt;
+            &lt;/div&gt;
+        &lt;/section&gt;
+
+        &lt;section class=&quot;section skills-section&quot; id=&quot;skills&quot;&gt;
+            &lt;div class=&quot;container&quot;&gt;
+                &lt;div class=&quot;section-heading centered reveal&quot;&gt;
+                    &lt;p class=&quot;eyebrow&quot;&gt;Technical Skills&lt;/p&gt;
+                    &lt;h2&gt;Technologies I work with&lt;/h2&gt;
+                    &lt;p&gt;
+                        The tools used to design, develop and maintain this
+                        portfolio website.
+                    &lt;/p&gt;
+                &lt;/div&gt;
+
+                &lt;div class=&quot;skills-grid&quot;&gt;
+                    &lt;article class=&quot;skill-card reveal&quot;&gt;
+                        &lt;div class=&quot;skill-number&quot;&gt;01&lt;/div&gt;
+                        &lt;h3&gt;HTML5&lt;/h3&gt;
+                        &lt;p&gt;
+                            Semantic page structures, accessible content and
+                            search-friendly markup.
+                        &lt;/p&gt;
+                        &lt;div class=&quot;progress&quot;&gt;
+                            &lt;span style=&quot;width: 90%&quot;&gt;&lt;/span&gt;
+                        &lt;/div&gt;
+                    &lt;/article&gt;
+
+                    &lt;article class=&quot;skill-card reveal&quot;&gt;
+                        &lt;div class=&quot;skill-number&quot;&gt;02&lt;/div&gt;
+                        &lt;h3&gt;CSS3&lt;/h3&gt;
+                        &lt;p&gt;
+                            Responsive layouts, reusable components,
+                            animations and theme variables.
+                        &lt;/p&gt;
+                        &lt;div class=&quot;progress&quot;&gt;
+                            &lt;span style=&quot;width: 85%&quot;&gt;&lt;/span&gt;
+                        &lt;/div&gt;
+                    &lt;/article&gt;
+
+                    &lt;article class=&quot;skill-card reveal&quot;&gt;
+                        &lt;div class=&quot;skill-number&quot;&gt;03&lt;/div&gt;
+                        &lt;h3&gt;JavaScript&lt;/h3&gt;
+                        &lt;p&gt;
+                            Form validation, DOM manipulation, filtering and
+                            interactive user interfaces.
+                        &lt;/p&gt;
+                        &lt;div class=&quot;progress&quot;&gt;
+                            &lt;span style=&quot;width: 78%&quot;&gt;&lt;/span&gt;
+                        &lt;/div&gt;
+                    &lt;/article&gt;
+
+                    &lt;article class=&quot;skill-card reveal&quot;&gt;
+                        &lt;div class=&quot;skill-number&quot;&gt;04&lt;/div&gt;
+                        &lt;h3&gt;PHP&lt;/h3&gt;
+                        &lt;p&gt;
+                            Server-side form processing, authentication and
+                            database operations.
+                        &lt;/p&gt;
+                        &lt;div class=&quot;progress&quot;&gt;
+                            &lt;span style=&quot;width: 75%&quot;&gt;&lt;/span&gt;
+                        &lt;/div&gt;
+                    &lt;/article&gt;
+
+                    &lt;article class=&quot;skill-card reveal&quot;&gt;
+                        &lt;div class=&quot;skill-number&quot;&gt;05&lt;/div&gt;
+                        &lt;h3&gt;MySQL&lt;/h3&gt;
+                        &lt;p&gt;
+                            Relational database design, CRUD operations and
+                            prepared SQL statements.
+                        &lt;/p&gt;
+                        &lt;div class=&quot;progress&quot;&gt;
+                            &lt;span style=&quot;width: 74%&quot;&gt;&lt;/span&gt;
+                        &lt;/div&gt;
+                    &lt;/article&gt;
+
+                    &lt;article class=&quot;skill-card reveal&quot;&gt;
+                        &lt;div class=&quot;skill-number&quot;&gt;06&lt;/div&gt;
+                        &lt;h3&gt;Responsive Design&lt;/h3&gt;
+                        &lt;p&gt;
+                            Interfaces optimised for mobile, tablet and
+                            desktop screen sizes.
+                        &lt;/p&gt;
+                        &lt;div class=&quot;progress&quot;&gt;
+                            &lt;span style=&quot;width: 88%&quot;&gt;&lt;/span&gt;
+                        &lt;/div&gt;
+                    &lt;/article&gt;
+                &lt;/div&gt;
+            &lt;/div&gt;
+        &lt;/section&gt;
+
+        &lt;section class=&quot;section services-section&quot;&gt;
+            &lt;div class=&quot;container&quot;&gt;
+                &lt;div class=&quot;section-heading reveal&quot;&gt;
+                    &lt;p class=&quot;eyebrow&quot;&gt;Services&lt;/p&gt;
+                    &lt;h2&gt;What I can create&lt;/h2&gt;
+                &lt;/div&gt;
+
+                &lt;div class=&quot;services-grid&quot;&gt;
+                    &lt;article class=&quot;service-card reveal&quot;&gt;
+                        &lt;span&gt;01&lt;/span&gt;
+                        &lt;h3&gt;Website Development&lt;/h3&gt;
+                        &lt;p&gt;
+                            Responsive business, educational and personal
+                            websites developed from structured requirements.
+                        &lt;/p&gt;
+                    &lt;/article&gt;
+
+                    &lt;article class=&quot;service-card reveal&quot;&gt;
+                        &lt;span&gt;02&lt;/span&gt;
+                        &lt;h3&gt;Frontend Development&lt;/h3&gt;
+                        &lt;p&gt;
+                            Clean and interactive user interfaces created with
+                            HTML, CSS and JavaScript.
+                        &lt;/p&gt;
+                    &lt;/article&gt;
+
+                    &lt;article class=&quot;service-card reveal&quot;&gt;
+                        &lt;span&gt;03&lt;/span&gt;
+                        &lt;h3&gt;PHP and MySQL&lt;/h3&gt;
+                        &lt;p&gt;
+                            Dynamic functionality including authentication,
+                            forms and database-based content management.
+                        &lt;/p&gt;
+                    &lt;/article&gt;
+                &lt;/div&gt;
+            &lt;/div&gt;
+        &lt;/section&gt;
+
+        &lt;section class=&quot;section projects-section&quot; id=&quot;projects&quot;&gt;
+            &lt;div class=&quot;container&quot;&gt;
+                &lt;div class=&quot;section-heading centered reveal&quot;&gt;
+                    &lt;p class=&quot;eyebrow&quot;&gt;Portfolio&lt;/p&gt;
+                    &lt;h2&gt;Featured Projects&lt;/h2&gt;
+                    &lt;p&gt;
+                        Projects are retrieved dynamically from the MySQL
+                        database.
+                    &lt;/p&gt;
+                &lt;/div&gt;
+
+                &lt;div class=&quot;filter-buttons reveal&quot;&gt;
+                    &lt;button class=&quot;filter-button active&quot; data-filter=&quot;all&quot;&gt;
+                        All
+                    &lt;/button&gt;
+                    &lt;button class=&quot;filter-button&quot; data-filter=&quot;frontend&quot;&gt;
+                        Frontend
+                    &lt;/button&gt;
+                    &lt;button class=&quot;filter-button&quot; data-filter=&quot;full-stack&quot;&gt;
+                        Full Stack
+                    &lt;/button&gt;
+                    &lt;button class=&quot;filter-button&quot; data-filter=&quot;web-application&quot;&gt;
+                        Web Application
+                    &lt;/button&gt;
+                &lt;/div&gt;
+
+                &lt;div class=&quot;projects-grid&quot;&gt;
+                    &lt;?php if (count($projects) &gt; 0): ?&gt;
+                        &lt;?php foreach ($projects as $project): ?&gt;
+                            &lt;?php
+                            $categorySlug = strtolower(
+                                str_replace(&#x27; &#x27;, &#x27;-&#x27;, $project[&#x27;category&#x27;])
+                            );
+
+                            $image = $project[&#x27;image_url&#x27;]
+                                ?: &#x27;https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&amp;fit=crop&amp;w=900&amp;q=80&#x27;;
+                            ?&gt;
+
+                            &lt;article
+                                class=&quot;project-card reveal&quot;
+                                data-category=&quot;&lt;?= htmlspecialchars($categorySlug) ?&gt;&quot;
+                            &gt;
+                                &lt;div class=&quot;project-image&quot;&gt;
+                                    &lt;img
+                                        src=&quot;&lt;?= htmlspecialchars($image) ?&gt;&quot;
+                                        alt=&quot;&lt;?= htmlspecialchars($project[&#x27;title&#x27;]) ?&gt;&quot;
+                                    &gt;
+
+                                    &lt;span&gt;
+                                        &lt;?= htmlspecialchars($project[&#x27;category&#x27;]) ?&gt;
+                                    &lt;/span&gt;
+                                &lt;/div&gt;
+
+                                &lt;div class=&quot;project-content&quot;&gt;
+                                    &lt;h3&gt;
+                                        &lt;?= htmlspecialchars($project[&#x27;title&#x27;]) ?&gt;
+                                    &lt;/h3&gt;
+
+                                    &lt;p&gt;
+                                        &lt;?= htmlspecialchars($project[&#x27;description&#x27;]) ?&gt;
+                                    &lt;/p&gt;
+
+                                    &lt;small&gt;
+                                        &lt;?= htmlspecialchars($project[&#x27;technologies&#x27;]) ?&gt;
+                                    &lt;/small&gt;
+
+                                    &lt;a
+                                        href=&quot;&lt;?= htmlspecialchars($project[&#x27;project_url&#x27;]) ?&gt;&quot;
+                                        class=&quot;text-link&quot;
+                                        target=&quot;_blank&quot;
+                                        rel=&quot;noopener noreferrer&quot;
+                                    &gt;
+                                        View project &lt;span&gt;→&lt;/span&gt;
+                                    &lt;/a&gt;
+                                &lt;/div&gt;
+                            &lt;/article&gt;
+                        &lt;?php endforeach; ?&gt;
+                    &lt;?php else: ?&gt;
+                        &lt;p class=&quot;empty-message&quot;&gt;
+                            No projects are currently available.
+                        &lt;/p&gt;
+                    &lt;?php endif; ?&gt;
+                &lt;/div&gt;
+            &lt;/div&gt;
+        &lt;/section&gt;
+
+        &lt;section class=&quot;section contact-section&quot; id=&quot;contact&quot;&gt;
+            &lt;div class=&quot;container contact-grid&quot;&gt;
+                &lt;div class=&quot;contact-copy reveal&quot;&gt;
+                    &lt;p class=&quot;eyebrow&quot;&gt;Contact&lt;/p&gt;
+                    &lt;h2&gt;Let us discuss your next website&lt;/h2&gt;
+
+                    &lt;p&gt;
+                        Submit the form to store your message securely in the
+                        MySQL database.
+                    &lt;/p&gt;
+
+                    &lt;div class=&quot;contact-details&quot;&gt;
+                        &lt;a href=&quot;mailto:arafat@example.com&quot;&gt;
+                            &lt;strong&gt;Email&lt;/strong&gt;
+                            &lt;span&gt;arafat@example.com&lt;/span&gt;
+                        &lt;/a&gt;
+
+                        &lt;div&gt;
+                            &lt;strong&gt;Location&lt;/strong&gt;
+                            &lt;span&gt;Dhaka, Bangladesh&lt;/span&gt;
+                        &lt;/div&gt;
+                    &lt;/div&gt;
+                &lt;/div&gt;
+
+                &lt;form
+                    class=&quot;contact-form reveal&quot;
+                    id=&quot;contactForm&quot;
+                    action=&quot;submit_contact.php&quot;
+                    method=&quot;POST&quot;
+                    novalidate
+                &gt;
+                    &lt;?php if ($status === &#x27;success&#x27;): ?&gt;
+                        &lt;div class=&quot;alert success&quot; role=&quot;alert&quot;&gt;
+                            Your message was submitted successfully.
+                        &lt;/div&gt;
+                    &lt;?php elseif ($status === &#x27;error&#x27;): ?&gt;
+                        &lt;div class=&quot;alert error&quot; role=&quot;alert&quot;&gt;
+                            The message could not be submitted. Check all fields.
+                        &lt;/div&gt;
+                    &lt;?php endif; ?&gt;
+
+                    &lt;div class=&quot;form-row&quot;&gt;
+                        &lt;div class=&quot;form-group&quot;&gt;
+                            &lt;label for=&quot;name&quot;&gt;Full Name&lt;/label&gt;
+                            &lt;input
+                                type=&quot;text&quot;
+                                id=&quot;name&quot;
+                                name=&quot;name&quot;
+                                maxlength=&quot;100&quot;
+                                autocomplete=&quot;name&quot;
+                                required
+                            &gt;
+                            &lt;span class=&quot;field-error&quot;&gt;&lt;/span&gt;
+                        &lt;/div&gt;
+
+                        &lt;div class=&quot;form-group&quot;&gt;
+                            &lt;label for=&quot;email&quot;&gt;Email Address&lt;/label&gt;
+                            &lt;input
+                                type=&quot;email&quot;
+                                id=&quot;email&quot;
+                                name=&quot;email&quot;
+                                maxlength=&quot;150&quot;
+                                autocomplete=&quot;email&quot;
+                                required
+                            &gt;
+                            &lt;span class=&quot;field-error&quot;&gt;&lt;/span&gt;
+                        &lt;/div&gt;
+                    &lt;/div&gt;
+
+                    &lt;div class=&quot;form-group&quot;&gt;
+                        &lt;label for=&quot;subject&quot;&gt;Subject&lt;/label&gt;
+                        &lt;input
+                            type=&quot;text&quot;
+                            id=&quot;subject&quot;
+                            name=&quot;subject&quot;
+                            maxlength=&quot;150&quot;
+                            required
+                        &gt;
+                        &lt;span class=&quot;field-error&quot;&gt;&lt;/span&gt;
+                    &lt;/div&gt;
+
+                    &lt;div class=&quot;form-group&quot;&gt;
+                        &lt;label for=&quot;message&quot;&gt;Message&lt;/label&gt;
+                        &lt;textarea
+                            id=&quot;message&quot;
+                            name=&quot;message&quot;
+                            rows=&quot;6&quot;
+                            minlength=&quot;10&quot;
+                            maxlength=&quot;2000&quot;
+                            required
+                        &gt;&lt;/textarea&gt;
+                        &lt;span class=&quot;field-error&quot;&gt;&lt;/span&gt;
+                    &lt;/div&gt;
+
+                    &lt;button type=&quot;submit&quot; class=&quot;button button-primary&quot;&gt;
+                        Send Message
+                    &lt;/button&gt;
+                &lt;/form&gt;
+            &lt;/div&gt;
+        &lt;/section&gt;
+    &lt;/main&gt;
+
+    &lt;footer class=&quot;site-footer&quot;&gt;
+        &lt;div class=&quot;container footer-content&quot;&gt;
+            &lt;a href=&quot;#home&quot; class=&quot;logo&quot;&gt;AR&lt;span&gt;.&lt;/span&gt;&lt;/a&gt;
+
+            &lt;p&gt;
+                © &lt;span id=&quot;currentYear&quot;&gt;&lt;/span&gt; Arafat Rahman.
+                Developed with HTML, CSS, JavaScript, PHP and MySQL.
+            &lt;/p&gt;
+
+            &lt;a href=&quot;#home&quot; class=&quot;back-to-top&quot;&gt;Back to top ↑&lt;/a&gt;
+        &lt;/div&gt;
+    &lt;/footer&gt;
+
+    &lt;script src=&quot;script.js&quot;&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</code></pre>
+<h2>6. Stylesheet</h2>
+<p>Create <code>style.css</code>.</p>
+<pre><code class="language-css">:root {
+    --primary: #6b3fe7;
+    --primary-dark: #4e27c1;
+    --accent: #12b886;
+    --background: #f7f7fb;
+    --surface: #ffffff;
+    --surface-soft: #f0edfb;
+    --text: #17151f;
+    --muted: #6f6b7a;
+    --border: #dedbe8;
+    --shadow: 0 20px 50px rgba(35, 25, 66, 0.1);
+    --header-background: rgba(247, 247, 251, 0.88);
+    --radius-large: 28px;
+    --radius-medium: 18px;
+    --radius-small: 10px;
+    --container: 1160px;
+}
+
+body.dark-theme {
+    --background: #111018;
+    --surface: #1b1924;
+    --surface-soft: #252131;
+    --text: #f5f3fb;
+    --muted: #b8b3c6;
+    --border: #373243;
+    --shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
+    --header-background: rgba(17, 16, 24, 0.9);
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 90px;
+}
+
+body {
+    min-width: 320px;
+    background: var(--background);
+    color: var(--text);
+    font-family: &quot;Manrope&quot;, sans-serif;
+    line-height: 1.7;
+    transition: background 0.25s ease, color 0.25s ease;
+}
+
+body.menu-open {
+    overflow: hidden;
+}
+
+img {
+    display: block;
+    max-width: 100%;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+button,
+input,
+textarea {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+.container {
+    width: min(calc(100% - 40px), var(--container));
+    margin-inline: auto;
+}
+
+.section {
+    padding: 100px 0;
+}
+
+.site-header {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    border-bottom: 1px solid var(--border);
+    background: var(--header-background);
+    backdrop-filter: blur(16px);
+}
+
+.navbar {
+    display: flex;
+    min-height: 76px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+}
+
+.logo {
+    font-family: &quot;Space Grotesk&quot;, sans-serif;
+    font-size: 1.7rem;
+    font-weight: 700;
+}
+
+.logo span,
+.eyebrow,
+.text-link {
+    color: var(--primary);
+}
+
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+}
+
+.nav-links a {
+    color: var(--muted);
+    font-size: 0.93rem;
+    font-weight: 700;
+    transition: color 0.2s ease;
+}
+
+.nav-links a:hover {
+    color: var(--primary);
+}
+
+.nav-links .nav-admin {
+    padding: 8px 14px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+}
+
+.theme-button,
+.menu-button {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+}
+
+.theme-button {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    border-radius: 50%;
+    font-size: 1.15rem;
+}
+
+.menu-button {
+    display: none;
+    width: 44px;
+    height: 42px;
+    padding: 10px;
+    border-radius: 10px;
+}
+
+.menu-button span {
+    display: block;
+    width: 100%;
+    height: 2px;
+    margin: 4px 0;
+    background: currentColor;
+}
+
+.hero {
+    min-height: calc(100vh - 76px);
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+}
+
+.hero-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    align-items: center;
+    gap: 70px;
+}
+
+.eyebrow {
+    margin-bottom: 14px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+}
+
+h1,
+h2,
+h3 {
+    font-family: &quot;Space Grotesk&quot;, sans-serif;
+    line-height: 1.15;
+}
+
+h1 {
+    max-width: 720px;
+    font-size: clamp(3rem, 7vw, 6rem);
+    letter-spacing: -0.06em;
+}
+
+h1 span {
+    display: block;
+    color: var(--primary);
+    font-size: 0.52em;
+    letter-spacing: -0.03em;
+}
+
+h2 {
+    font-size: clamp(2rem, 4.5vw, 3.6rem);
+    letter-spacing: -0.045em;
+}
+
+h3 {
+    font-size: 1.35rem;
+}
+
+.hero-description {
+    max-width: 650px;
+    margin: 26px 0 34px;
+    color: var(--muted);
+    font-size: 1.08rem;
+}
+
+.hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+}
+
+.button {
+    display: inline-flex;
+    min-height: 52px;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 24px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    font-weight: 800;
+    transition:
+        transform 0.2s ease,
+        background 0.2s ease,
+        border-color 0.2s ease;
+}
+
+.button:hover {
+    transform: translateY(-2px);
+}
+
+.button-primary {
+    background: var(--primary);
+    color: #ffffff;
+}
+
+.button-primary:hover {
+    background: var(--primary-dark);
+}
+
+.button-secondary {
+    border-color: var(--border);
+    background: var(--surface);
+}
+
+.hero-proof {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 38px;
+    margin-top: 48px;
+}
+
+.hero-proof div {
+    display: flex;
+    flex-direction: column;
+}
+
+.hero-proof strong {
+    font-size: 1.35rem;
+}
+
+.hero-proof span {
+    color: var(--muted);
+    font-size: 0.82rem;
+}
+
+.hero-visual {
+    position: relative;
+    min-height: 530px;
+}
+
+.profile-frame {
+    position: absolute;
+    inset: 0 20px 0 20px;
+    display: grid;
+    place-items: center;
+    border-radius: 48% 48% 20% 20%;
+    background:
+        radial-gradient(circle at 30% 20%, #bdaefb, transparent 35%),
+        linear-gradient(145deg, var(--primary), #2a1767);
+    box-shadow: var(--shadow);
+}
+
+.profile-placeholder {
+    display: grid;
+    width: 250px;
+    height: 250px;
+    place-items: center;
+    border: 1px solid rgba(255, 255, 255, 0.34);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    text-align: center;
+    backdrop-filter: blur(10px);
+}
+
+.profile-placeholder span {
+    display: block;
+    margin-top: 45px;
+    font-family: &quot;Space Grotesk&quot;, sans-serif;
+    font-size: 5rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.profile-placeholder p {
+    margin-bottom: 48px;
+    font-weight: 700;
+}
+
+.code-card {
+    position: absolute;
+    right: -20px;
+    bottom: 40px;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 24px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-medium);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+
+.code-card span {
+    color: var(--primary);
+    font-family: monospace;
+}
+
+.two-column {
+    display: grid;
+    grid-template-columns: 0.9fr 1.1fr;
+    gap: 100px;
+}
+
+.about {
+    background: var(--surface);
+}
+
+.about-copy {
+    color: var(--muted);
+    font-size: 1.08rem;
+}
+
+.about-copy p + p {
+    margin-top: 20px;
+}
+
+.text-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 24px;
+    font-weight: 800;
+}
+
+.text-link span {
+    transition: transform 0.2s ease;
+}
+
+.text-link:hover span {
+    transform: translateX(4px);
+}
+
+.section-heading {
+    max-width: 680px;
+    margin-bottom: 48px;
+}
+
+.section-heading.centered {
+    margin-inline: auto;
+    text-align: center;
+}
+
+.section-heading &gt; p:last-child {
+    margin-top: 18px;
+    color: var(--muted);
+}
+
+.skills-grid,
+.services-grid,
+.projects-grid {
+    display: grid;
+    gap: 24px;
+}
+
+.skills-grid {
+    grid-template-columns: repeat(3, 1fr);
+}
+
+.skill-card,
+.service-card,
+.project-card,
+.contact-form {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    box-shadow: 0 10px 30px rgba(35, 25, 66, 0.04);
+}
+
+.skill-card {
+    padding: 30px;
+    border-radius: var(--radius-medium);
+}
+
+.skill-number {
+    margin-bottom: 22px;
+    color: var(--primary);
+    font-size: 0.82rem;
+    font-weight: 800;
+}
+
+.skill-card p,
+.service-card p,
+.project-content p {
+    margin: 14px 0;
+    color: var(--muted);
+}
+
+.progress {
+    height: 6px;
+    margin-top: 24px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--surface-soft);
+}
+
+.progress span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--primary), var(--accent));
+}
+
+.services-section {
+    background: var(--surface);
+}
+
+.services-grid {
+    grid-template-columns: repeat(3, 1fr);
+}
+
+.service-card {
+    min-height: 260px;
+    padding: 34px;
+    border-radius: var(--radius-large);
+}
+
+.service-card &gt; span {
+    display: inline-grid;
+    width: 44px;
+    height: 44px;
+    margin-bottom: 44px;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--surface-soft);
+    color: var(--primary);
+    font-size: 0.8rem;
+    font-weight: 800;
+}
+
+.filter-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 38px;
+}
+
+.filter-button {
+    padding: 10px 17px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--muted);
+    font-weight: 700;
+}
+
+.filter-button.active,
+.filter-button:hover {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: #ffffff;
+}
+
+.projects-grid {
+    grid-template-columns: repeat(3, 1fr);
+}
+
+.project-card {
+    overflow: hidden;
+    border-radius: var(--radius-medium);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.project-card:hover {
+    transform: translateY(-7px);
+    box-shadow: var(--shadow);
+}
+
+.project-card.hidden {
+    display: none;
+}
+
+.project-image {
+    position: relative;
+    height: 220px;
+    overflow: hidden;
+}
+
+.project-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s ease;
+}
+
+.project-card:hover .project-image img {
+    transform: scale(1.05);
+}
+
+.project-image &gt; span {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: rgba(17, 16, 24, 0.82);
+    color: #ffffff;
+    font-size: 0.72rem;
+    font-weight: 800;
+}
+
+.project-content {
+    padding: 26px;
+}
+
+.project-content small {
+    display: block;
+    color: var(--primary);
+    font-weight: 700;
+}
+
+.empty-message {
+    grid-column: 1 / -1;
+    text-align: center;
+}
+
+.contact-section {
+    background: var(--surface);
+}
+
+.contact-grid {
+    display: grid;
+    grid-template-columns: 0.82fr 1.18fr;
+    gap: 70px;
+    align-items: start;
+}
+
+.contact-copy &gt; p:not(.eyebrow) {
+    margin-top: 20px;
+    color: var(--muted);
+}
+
+.contact-details {
+    display: grid;
+    gap: 20px;
+    margin-top: 38px;
+}
+
+.contact-details a,
+.contact-details div {
+    display: flex;
+    flex-direction: column;
+}
+
+.contact-details span {
+    color: var(--muted);
+}
+
+.contact-form {
+    padding: 36px;
+    border-radius: var(--radius-large);
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 0.86rem;
+    font-weight: 800;
+}
+
+.form-group input,
+.form-group textarea {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-small);
+    outline: none;
+    background: var(--background);
+    color: var(--text);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.form-group input {
+    height: 50px;
+    padding: 0 14px;
+}
+
+.form-group textarea {
+    padding: 14px;
+    resize: vertical;
+}
+
+.form-group input:focus,
+.form-group textarea:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(107, 63, 231, 0.13);
+}
+
+.form-group .invalid {
+    border-color: #dc3545;
+}
+
+.field-error {
+    display: block;
+    min-height: 20px;
+    margin-top: 4px;
+    color: #dc3545;
+    font-size: 0.78rem;
+}
+
+.alert {
+    margin-bottom: 22px;
+    padding: 13px 15px;
+    border-radius: 10px;
+    font-weight: 700;
+}
+
+.alert.success {
+    background: #dff7ec;
+    color: #086b47;
+}
+
+.alert.error {
+    background: #fde8e8;
+    color: #a51e2e;
+}
+
+.site-footer {
+    padding: 30px 0;
+    border-top: 1px solid var(--border);
+}
+
+.footer-content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+}
+
+.footer-content p {
+    color: var(--muted);
+    font-size: 0.85rem;
+    text-align: center;
+}
+
+.back-to-top {
+    color: var(--primary);
+    font-size: 0.85rem;
+    font-weight: 800;
+}
+
+.reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.65s ease, transform 0.65s ease;
+}
+
+.reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.admin-body {
+    min-height: 100vh;
+}
+
+.admin-shell {
+    width: min(calc(100% - 40px), 1180px);
+    margin: 50px auto;
+}
+
+.admin-header,
+.admin-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.admin-header {
+    margin-bottom: 30px;
+}
+
+.admin-toolbar {
+    margin: 36px 0 20px;
+}
+
+.admin-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+}
+
+.stat-card,
+.admin-panel,
+.login-card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-medium);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+}
+
+.stat-card {
+    padding: 26px;
+}
+
+.stat-card strong {
+    display: block;
+    font-size: 2rem;
+}
+
+.admin-panel {
+    margin-top: 24px;
+    padding: 28px;
+    overflow-x: auto;
+}
+
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.admin-table th,
+.admin-table td {
+    padding: 14px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+}
+
+.admin-table th {
+    color: var(--muted);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+}
+
+.admin-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.small-button {
+    display: inline-block;
+    padding: 7px 11px;
+    border: 0;
+    border-radius: 7px;
+    background: var(--primary);
+    color: #ffffff;
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.small-button.danger {
+    background: #c92a2a;
+}
+
+.login-page {
+    display: grid;
+    min-height: 100vh;
+    place-items: center;
+    padding: 20px;
+}
+
+.login-card {
+    width: min(100%, 450px);
+    padding: 38px;
+}
+
+.login-card h1 {
+    margin-bottom: 12px;
+    font-size: 2.4rem;
+}
+
+.login-card &gt; p {
+    margin-bottom: 28px;
+    color: var(--muted);
+}
+
+@media (max-width: 920px) {
+    .menu-button {
+        display: block;
+        order: 2;
+    }
+
+    .theme-button {
+        order: 1;
+        margin-left: auto;
+    }
+
+    .nav-links {
+        position: fixed;
+        top: 76px;
+        right: -100%;
+        width: min(82%, 360px);
+        height: calc(100vh - 76px);
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 40px;
+        border-left: 1px solid var(--border);
+        background: var(--surface);
+        transition: right 0.25s ease;
+    }
+
+    .nav-links.open {
+        right: 0;
+    }
+
+    .hero-grid,
+    .two-column,
+    .contact-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .hero-grid {
+        gap: 40px;
+    }
+
+    .hero-visual {
+        min-height: 430px;
+    }
+
+    .two-column,
+    .contact-grid {
+        gap: 40px;
+    }
+
+    .skills-grid,
+    .projects-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .services-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 620px) {
+    .container,
+    .admin-shell {
+        width: min(calc(100% - 28px), var(--container));
+    }
+
+    .section {
+        padding: 75px 0;
+    }
+
+    .hero {
+        min-height: auto;
+        padding-top: 70px;
+    }
+
+    h1 {
+        font-size: 3.2rem;
+    }
+
+    .hero-proof {
+        gap: 24px;
+    }
+
+    .hero-visual {
+        min-height: 360px;
+    }
+
+    .profile-frame {
+        inset: 0;
+    }
+
+    .profile-placeholder {
+        width: 210px;
+        height: 210px;
+    }
+
+    .code-card {
+        right: 6px;
+        bottom: 18px;
+    }
+
+    .skills-grid,
+    .projects-grid,
+    .form-row,
+    .admin-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .contact-form,
+    .login-card {
+        padding: 24px;
+    }
+
+    .footer-content,
+    .admin-header,
+    .admin-toolbar {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .footer-content p {
+        text-align: left;
+    }
+
+    .admin-table {
+        min-width: 760px;
+    }
+}
+</code></pre>
+<h2>7. JavaScript</h2>
+<p>Create <code>script.js</code>.</p>
+<pre><code class="language-javascript">&#x27;use strict&#x27;;
+
+const body = document.body;
+const menuButton = document.getElementById(&#x27;menuButton&#x27;);
+const navLinks = document.getElementById(&#x27;navLinks&#x27;);
+const themeButton = document.getElementById(&#x27;themeButton&#x27;);
+const themeIcon = document.getElementById(&#x27;themeIcon&#x27;);
+const currentYear = document.getElementById(&#x27;currentYear&#x27;);
+const contactForm = document.getElementById(&#x27;contactForm&#x27;);
+
+if (currentYear) {
+    currentYear.textContent = new Date().getFullYear();
+}
+
+if (menuButton &amp;&amp; navLinks) {
+    menuButton.addEventListener(&#x27;click&#x27;, () =&gt; {
+        const isOpen = navLinks.classList.toggle(&#x27;open&#x27;);
+
+        menuButton.setAttribute(&#x27;aria-expanded&#x27;, String(isOpen));
+        body.classList.toggle(&#x27;menu-open&#x27;, isOpen);
+    });
+
+    navLinks.querySelectorAll(&#x27;a&#x27;).forEach((link) =&gt; {
+        link.addEventListener(&#x27;click&#x27;, () =&gt; {
+            navLinks.classList.remove(&#x27;open&#x27;);
+            menuButton.setAttribute(&#x27;aria-expanded&#x27;, &#x27;false&#x27;);
+            body.classList.remove(&#x27;menu-open&#x27;);
+        });
+    });
+}
+
+const savedTheme = localStorage.getItem(&#x27;portfolio-theme&#x27;);
+
+if (savedTheme === &#x27;dark&#x27;) {
+    body.classList.add(&#x27;dark-theme&#x27;);
+
+    if (themeIcon) {
+        themeIcon.textContent = &#x27;☀&#x27;;
+    }
+}
+
+if (themeButton) {
+    themeButton.addEventListener(&#x27;click&#x27;, () =&gt; {
+        body.classList.toggle(&#x27;dark-theme&#x27;);
+
+        const isDark = body.classList.contains(&#x27;dark-theme&#x27;);
+
+        localStorage.setItem(
+            &#x27;portfolio-theme&#x27;,
+            isDark ? &#x27;dark&#x27; : &#x27;light&#x27;
+        );
+
+        if (themeIcon) {
+            themeIcon.textContent = isDark ? &#x27;☀&#x27; : &#x27;☾&#x27;;
+        }
+    });
+}
+
+const filterButtons = document.querySelectorAll(&#x27;.filter-button&#x27;);
+const projectCards = document.querySelectorAll(&#x27;.project-card&#x27;);
+
+filterButtons.forEach((button) =&gt; {
+    button.addEventListener(&#x27;click&#x27;, () =&gt; {
+        filterButtons.forEach((item) =&gt; {
+            item.classList.remove(&#x27;active&#x27;);
+        });
+
+        button.classList.add(&#x27;active&#x27;);
+
+        const selectedCategory = button.dataset.filter;
+
+        projectCards.forEach((card) =&gt; {
+            const shouldShow =
+                selectedCategory === &#x27;all&#x27; ||
+                card.dataset.category === selectedCategory;
+
+            card.classList.toggle(&#x27;hidden&#x27;, !shouldShow);
+        });
+    });
+});
+
+if (contactForm) {
+    contactForm.addEventListener(&#x27;submit&#x27;, (event) =&gt; {
+        let valid = true;
+
+        const fields = [
+            {
+                element: document.getElementById(&#x27;name&#x27;),
+                message: &#x27;Please enter your full name.&#x27;
+            },
+            {
+                element: document.getElementById(&#x27;email&#x27;),
+                message: &#x27;Please enter a valid email address.&#x27;
+            },
+            {
+                element: document.getElementById(&#x27;subject&#x27;),
+                message: &#x27;Please enter a subject.&#x27;
+            },
+            {
+                element: document.getElementById(&#x27;message&#x27;),
+                message: &#x27;The message must contain at least 10 characters.&#x27;
+            }
+        ];
+
+        fields.forEach(({ element }) =&gt; {
+            element.classList.remove(&#x27;invalid&#x27;);
+            element.nextElementSibling.textContent = &#x27;&#x27;;
+        });
+
+        fields.forEach(({ element, message }) =&gt; {
+            let fieldValid = element.value.trim() !== &#x27;&#x27;;
+
+            if (element.type === &#x27;email&#x27;) {
+                fieldValid =
+                    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
+                        element.value.trim()
+                    );
+            }
+
+            if (element.id === &#x27;message&#x27;) {
+                fieldValid = element.value.trim().length &gt;= 10;
+            }
+
+            if (!fieldValid) {
+                valid = false;
+                element.classList.add(&#x27;invalid&#x27;);
+                element.nextElementSibling.textContent = message;
+            }
+        });
+
+        if (!valid) {
+            event.preventDefault();
+
+            const firstInvalid = contactForm.querySelector(&#x27;.invalid&#x27;);
+
+            if (firstInvalid) {
+                firstInvalid.focus();
+            }
+        }
+    });
+}
+
+const revealElements = document.querySelectorAll(&#x27;.reveal&#x27;);
+
+if (&#x27;IntersectionObserver&#x27; in window) {
+    const observer = new IntersectionObserver(
+        (entries) =&gt; {
+            entries.forEach((entry) =&gt; {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add(&#x27;visible&#x27;);
+                    observer.unobserve(entry.target);
+                }
+            });
+        },
+        {
+            threshold: 0.12
+        }
+    );
+
+    revealElements.forEach((element) =&gt; {
+        observer.observe(element);
+    });
+} else {
+    revealElements.forEach((element) =&gt; {
+        element.classList.add(&#x27;visible&#x27;);
+    });
+}
+</code></pre>
+<h2>8. Contact Form Processing</h2>
+<p>Create <code>submit_contact.php</code>.</p>
+<pre><code class="language-php">&lt;?php
+declare(strict_types=1);
+
+require_once &#x27;db.php&#x27;;
+
+if ($_SERVER[&#x27;REQUEST_METHOD&#x27;] !== &#x27;POST&#x27;) {
+    header(&#x27;Location: index.php#contact&#x27;);
+    exit;
+}
+
+$name = trim($_POST[&#x27;name&#x27;] ?? &#x27;&#x27;);
+$email = trim($_POST[&#x27;email&#x27;] ?? &#x27;&#x27;);
+$subject = trim($_POST[&#x27;subject&#x27;] ?? &#x27;&#x27;);
+$message = trim($_POST[&#x27;message&#x27;] ?? &#x27;&#x27;);
+
+$validName = $name !== &#x27;&#x27; &amp;&amp; mb_strlen($name) &lt;= 100;
+$validEmail = filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
+$validSubject = $subject !== &#x27;&#x27; &amp;&amp; mb_strlen($subject) &lt;= 150;
+$validMessage =
+    mb_strlen($message) &gt;= 10 &amp;&amp;
+    mb_strlen($message) &lt;= 2000;
+
+if (!$validName || !$validEmail || !$validSubject || !$validMessage) {
+    header(&#x27;Location: index.php?status=error#contact&#x27;);
+    exit;
+}
+
+try {
+    $statement = $pdo-&gt;prepare(
+        &#x27;INSERT INTO messages (name, email, subject, message)
+         VALUES (:name, :email, :subject, :message)&#x27;
+    );
+
+    $statement-&gt;execute([
+        &#x27;:name&#x27; =&gt; $name,
+        &#x27;:email&#x27; =&gt; $email,
+        &#x27;:subject&#x27; =&gt; $subject,
+        &#x27;:message&#x27; =&gt; $message
+    ]);
+
+    header(&#x27;Location: index.php?status=success#contact&#x27;);
+    exit;
+} catch (PDOException $exception) {
+    header(&#x27;Location: index.php?status=error#contact&#x27;);
+    exit;
+}
+</code></pre>
+<h2>9. Admin Dashboard</h2>
+<p>Create <code>admin.php</code>.</p>
+<p>The system creates the first administrator automatically if the <code>admins</code> table is empty.</p>
+<p><strong>Default username:</strong> <code>admin</code><br/>
+<strong>Default password:</strong> <code>Admin@123</code></p>
+<pre><code class="language-php">&lt;?php
+declare(strict_types=1);
+
+session_start();
+require_once &#x27;db.php&#x27;;
+
+$adminCount = (int) $pdo
+    -&gt;query(&#x27;SELECT COUNT(*) FROM admins&#x27;)
+    -&gt;fetchColumn();
+
+if ($adminCount === 0) {
+    $defaultPassword = password_hash(
+        &#x27;Admin@123&#x27;,
+        PASSWORD_DEFAULT
+    );
+
+    $statement = $pdo-&gt;prepare(
+        &#x27;INSERT INTO admins (username, password)
+         VALUES (:username, :password)&#x27;
+    );
+
+    $statement-&gt;execute([
+        &#x27;:username&#x27; =&gt; &#x27;admin&#x27;,
+        &#x27;:password&#x27; =&gt; $defaultPassword
+    ]);
+}
+
+$error = &#x27;&#x27;;
+
+if ($_SERVER[&#x27;REQUEST_METHOD&#x27;] === &#x27;POST&#x27; &amp;&amp; isset($_POST[&#x27;login&#x27;])) {
+    $username = trim($_POST[&#x27;username&#x27;] ?? &#x27;&#x27;);
+    $password = $_POST[&#x27;password&#x27;] ?? &#x27;&#x27;;
+
+    $statement = $pdo-&gt;prepare(
+        &#x27;SELECT * FROM admins WHERE username = :username LIMIT 1&#x27;
+    );
+
+    $statement-&gt;execute([
+        &#x27;:username&#x27; =&gt; $username
+    ]);
+
+    $admin = $statement-&gt;fetch();
+
+    if ($admin &amp;&amp; password_verify($password, $admin[&#x27;password&#x27;])) {
+        session_regenerate_id(true);
+
+        $_SESSION[&#x27;admin_id&#x27;] = $admin[&#x27;id&#x27;];
+        $_SESSION[&#x27;admin_username&#x27;] = $admin[&#x27;username&#x27;];
+
+        header(&#x27;Location: admin.php&#x27;);
+        exit;
+    }
+
+    $error = &#x27;Invalid username or password.&#x27;;
+}
+
+$isLoggedIn = isset($_SESSION[&#x27;admin_id&#x27;]);
+
+if (!$isLoggedIn):
+?&gt;
+&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+    &lt;meta charset=&quot;UTF-8&quot;&gt;
+    &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
+    &lt;title&gt;Administrator Login&lt;/title&gt;
+
+    &lt;link rel=&quot;preconnect&quot; href=&quot;https://fonts.googleapis.com&quot;&gt;
+
+    &lt;link
+        href=&quot;https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&amp;family=Space+Grotesk:wght@600;700&amp;display=swap&quot;
+        rel=&quot;stylesheet&quot;
+    &gt;
+
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;style.css&quot;&gt;
+&lt;/head&gt;
+
+&lt;body class=&quot;admin-body&quot;&gt;
+    &lt;main class=&quot;login-page&quot;&gt;
+        &lt;form class=&quot;login-card&quot; method=&quot;POST&quot; action=&quot;admin.php&quot;&gt;
+            &lt;p class=&quot;eyebrow&quot;&gt;Portfolio CMS&lt;/p&gt;
+            &lt;h1&gt;Admin Login&lt;/h1&gt;
+
+            &lt;p&gt;
+                Enter the administrator credentials to manage projects
+                and visitor messages.
+            &lt;/p&gt;
+
+            &lt;?php if ($error !== &#x27;&#x27;): ?&gt;
+                &lt;div class=&quot;alert error&quot;&gt;
+                    &lt;?= htmlspecialchars($error) ?&gt;
+                &lt;/div&gt;
+            &lt;?php endif; ?&gt;
+
+            &lt;div class=&quot;form-group&quot;&gt;
+                &lt;label for=&quot;username&quot;&gt;Username&lt;/label&gt;
+                &lt;input
+                    id=&quot;username&quot;
+                    type=&quot;text&quot;
+                    name=&quot;username&quot;
+                    autocomplete=&quot;username&quot;
+                    required
+                &gt;
+            &lt;/div&gt;
+
+            &lt;div class=&quot;form-group&quot;&gt;
+                &lt;label for=&quot;password&quot;&gt;Password&lt;/label&gt;
+                &lt;input
+                    id=&quot;password&quot;
+                    type=&quot;password&quot;
+                    name=&quot;password&quot;
+                    autocomplete=&quot;current-password&quot;
+                    required
+                &gt;
+            &lt;/div&gt;
+
+            &lt;button
+                class=&quot;button button-primary&quot;
+                type=&quot;submit&quot;
+                name=&quot;login&quot;
+            &gt;
+                Sign In
+            &lt;/button&gt;
+
+            &lt;a class=&quot;text-link&quot; href=&quot;index.php&quot;&gt;
+                Return to portfolio
+            &lt;/a&gt;
+        &lt;/form&gt;
+    &lt;/main&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+&lt;?php
+exit;
+endif;
+
+$projects = $pdo
+    -&gt;query(&#x27;SELECT * FROM projects ORDER BY created_at DESC&#x27;)
+    -&gt;fetchAll();
+
+$messages = $pdo
+    -&gt;query(&#x27;SELECT * FROM messages ORDER BY created_at DESC&#x27;)
+    -&gt;fetchAll();
+
+$unreadCount = (int) $pdo
+    -&gt;query(&#x27;SELECT COUNT(*) FROM messages WHERE is_read = 0&#x27;)
+    -&gt;fetchColumn();
+
+$editingProject = null;
+
+if (isset($_GET[&#x27;edit&#x27;])) {
+    $projectId = filter_var(
+        $_GET[&#x27;edit&#x27;],
+        FILTER_VALIDATE_INT
+    );
+
+    if ($projectId) {
+        $statement = $pdo-&gt;prepare(
+            &#x27;SELECT * FROM projects WHERE id = :id&#x27;
+        );
+
+        $statement-&gt;execute([
+            &#x27;:id&#x27; =&gt; $projectId
+        ]);
+
+        $editingProject = $statement-&gt;fetch() ?: null;
+    }
+}
+?&gt;
+&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+    &lt;meta charset=&quot;UTF-8&quot;&gt;
+    &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot;&gt;
+    &lt;title&gt;Portfolio Admin Dashboard&lt;/title&gt;
+
+    &lt;link rel=&quot;preconnect&quot; href=&quot;https://fonts.googleapis.com&quot;&gt;
+
+    &lt;link
+        href=&quot;https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&amp;family=Space+Grotesk:wght@600;700&amp;display=swap&quot;
+        rel=&quot;stylesheet&quot;
+    &gt;
+
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;style.css&quot;&gt;
+&lt;/head&gt;
+
+&lt;body class=&quot;admin-body&quot;&gt;
+    &lt;main class=&quot;admin-shell&quot;&gt;
+        &lt;header class=&quot;admin-header&quot;&gt;
+            &lt;div&gt;
+                &lt;p class=&quot;eyebrow&quot;&gt;Portfolio CMS&lt;/p&gt;
+                &lt;h2&gt;Admin Dashboard&lt;/h2&gt;
+            &lt;/div&gt;
+
+            &lt;div class=&quot;admin-actions&quot;&gt;
+                &lt;a class=&quot;button button-secondary&quot; href=&quot;index.php&quot;&gt;
+                    View Website
+                &lt;/a&gt;
+
+                &lt;a class=&quot;button button-primary&quot; href=&quot;logout.php&quot;&gt;
+                    Log Out
+                &lt;/a&gt;
+            &lt;/div&gt;
+        &lt;/header&gt;
+
+        &lt;?php if (isset($_GET[&#x27;saved&#x27;])): ?&gt;
+            &lt;div class=&quot;alert success&quot;&gt;
+                Project information was saved successfully.
+            &lt;/div&gt;
+        &lt;?php endif; ?&gt;
+
+        &lt;section class=&quot;admin-grid&quot;&gt;
+            &lt;article class=&quot;stat-card&quot;&gt;
+                &lt;span&gt;Total Projects&lt;/span&gt;
+                &lt;strong&gt;&lt;?= count($projects) ?&gt;&lt;/strong&gt;
+            &lt;/article&gt;
+
+            &lt;article class=&quot;stat-card&quot;&gt;
+                &lt;span&gt;Total Messages&lt;/span&gt;
+                &lt;strong&gt;&lt;?= count($messages) ?&gt;&lt;/strong&gt;
+            &lt;/article&gt;
+
+            &lt;article class=&quot;stat-card&quot;&gt;
+                &lt;span&gt;Unread Messages&lt;/span&gt;
+                &lt;strong&gt;&lt;?= $unreadCount ?&gt;&lt;/strong&gt;
+            &lt;/article&gt;
+        &lt;/section&gt;
+
+        &lt;section class=&quot;admin-panel&quot;&gt;
+            &lt;div class=&quot;admin-toolbar&quot;&gt;
+                &lt;div&gt;
+                    &lt;p class=&quot;eyebrow&quot;&gt;
+                        &lt;?= $editingProject ? &#x27;Edit Content&#x27; : &#x27;New Content&#x27; ?&gt;
+                    &lt;/p&gt;
+                    &lt;h3&gt;
+                        &lt;?= $editingProject ? &#x27;Update Project&#x27; : &#x27;Add Project&#x27; ?&gt;
+                    &lt;/h3&gt;
+                &lt;/div&gt;
+
+                &lt;?php if ($editingProject): ?&gt;
+                    &lt;a class=&quot;small-button&quot; href=&quot;admin.php&quot;&gt;
+                        Cancel Editing
+                    &lt;/a&gt;
+                &lt;?php endif; ?&gt;
+            &lt;/div&gt;
+
+            &lt;form method=&quot;POST&quot; action=&quot;save_project.php&quot;&gt;
+                &lt;input
+                    type=&quot;hidden&quot;
+                    name=&quot;id&quot;
+                    value=&quot;&lt;?= (int) ($editingProject[&#x27;id&#x27;] ?? 0) ?&gt;&quot;
+                &gt;
+
+                &lt;div class=&quot;form-row&quot;&gt;
+                    &lt;div class=&quot;form-group&quot;&gt;
+                        &lt;label for=&quot;project-title&quot;&gt;Project Title&lt;/label&gt;
+                        &lt;input
+                            id=&quot;project-title&quot;
+                            type=&quot;text&quot;
+                            name=&quot;title&quot;
+                            maxlength=&quot;120&quot;
+                            value=&quot;&lt;?= htmlspecialchars($editingProject[&#x27;title&#x27;] ?? &#x27;&#x27;) ?&gt;&quot;
+                            required
+                        &gt;
+                    &lt;/div&gt;
+
+                    &lt;div class=&quot;form-group&quot;&gt;
+                        &lt;label for=&quot;category&quot;&gt;Category&lt;/label&gt;
+                        &lt;select
+                            id=&quot;category&quot;
+                            name=&quot;category&quot;
+                            required
+                            style=&quot;width:100%;height:50px;border:1px solid var(--border);border-radius:10px;padding:0 14px;background:var(--background);color:var(--text);&quot;
+                        &gt;
+                            &lt;?php
+                            $categories = [
+                                &#x27;Frontend&#x27;,
+                                &#x27;Full Stack&#x27;,
+                                &#x27;Web Application&#x27;
+                            ];
+
+                            foreach ($categories as $category):
+                                $selected =
+                                    ($editingProject[&#x27;category&#x27;] ?? &#x27;&#x27;) === $category
+                                    ? &#x27;selected&#x27;
+                                    : &#x27;&#x27;;
+                            ?&gt;
+                                &lt;option
+                                    value=&quot;&lt;?= htmlspecialchars($category) ?&gt;&quot;
+                                    &lt;?= $selected ?&gt;
+                                &gt;
+                                    &lt;?= htmlspecialchars($category) ?&gt;
+                                &lt;/option&gt;
+                            &lt;?php endforeach; ?&gt;
+                        &lt;/select&gt;
+                    &lt;/div&gt;
+                &lt;/div&gt;
+
+                &lt;div class=&quot;form-group&quot;&gt;
+                    &lt;label for=&quot;description&quot;&gt;Description&lt;/label&gt;
+                    &lt;textarea
+                        id=&quot;description&quot;
+                        name=&quot;description&quot;
+                        rows=&quot;4&quot;
+                        maxlength=&quot;1000&quot;
+                        required
+                    &gt;&lt;?= htmlspecialchars($editingProject[&#x27;description&#x27;] ?? &#x27;&#x27;) ?&gt;&lt;/textarea&gt;
+                &lt;/div&gt;
+
+                &lt;div class=&quot;form-row&quot;&gt;
+                    &lt;div class=&quot;form-group&quot;&gt;
+                        &lt;label for=&quot;technologies&quot;&gt;Technologies&lt;/label&gt;
+                        &lt;input
+                            id=&quot;technologies&quot;
+                            type=&quot;text&quot;
+                            name=&quot;technologies&quot;
+                            maxlength=&quot;255&quot;
+                            value=&quot;&lt;?= htmlspecialchars($editingProject[&#x27;technologies&#x27;] ?? &#x27;&#x27;) ?&gt;&quot;
+                            required
+                        &gt;
+                    &lt;/div&gt;
+
+                    &lt;div class=&quot;form-group&quot;&gt;
+                        &lt;label for=&quot;project-url&quot;&gt;Project URL&lt;/label&gt;
+                        &lt;input
+                            id=&quot;project-url&quot;
+                            type=&quot;text&quot;
+                            name=&quot;project_url&quot;
+                            maxlength=&quot;255&quot;
+                            value=&quot;&lt;?= htmlspecialchars($editingProject[&#x27;project_url&#x27;] ?? &#x27;#&#x27;) ?&gt;&quot;
+                        &gt;
+                    &lt;/div&gt;
+                &lt;/div&gt;
+
+                &lt;div class=&quot;form-group&quot;&gt;
+                    &lt;label for=&quot;image-url&quot;&gt;Image URL&lt;/label&gt;
+                    &lt;input
+                        id=&quot;image-url&quot;
+                        type=&quot;url&quot;
+                        name=&quot;image_url&quot;
+                        maxlength=&quot;500&quot;
+                        value=&quot;&lt;?= htmlspecialchars($editingProject[&#x27;image_url&#x27;] ?? &#x27;&#x27;) ?&gt;&quot;
+                    &gt;
+                &lt;/div&gt;
+
+                &lt;button class=&quot;button button-primary&quot; type=&quot;submit&quot;&gt;
+                    &lt;?= $editingProject ? &#x27;Update Project&#x27; : &#x27;Add Project&#x27; ?&gt;
+                &lt;/button&gt;
+            &lt;/form&gt;
+        &lt;/section&gt;
+
+        &lt;section class=&quot;admin-panel&quot;&gt;
+            &lt;div class=&quot;admin-toolbar&quot;&gt;
+                &lt;div&gt;
+                    &lt;p class=&quot;eyebrow&quot;&gt;Database Records&lt;/p&gt;
+                    &lt;h3&gt;Portfolio Projects&lt;/h3&gt;
+                &lt;/div&gt;
+            &lt;/div&gt;
+
+            &lt;table class=&quot;admin-table&quot;&gt;
+                &lt;thead&gt;
+                    &lt;tr&gt;
+                        &lt;th&gt;Title&lt;/th&gt;
+                        &lt;th&gt;Category&lt;/th&gt;
+                        &lt;th&gt;Technologies&lt;/th&gt;
+                        &lt;th&gt;Created&lt;/th&gt;
+                        &lt;th&gt;Actions&lt;/th&gt;
+                    &lt;/tr&gt;
+                &lt;/thead&gt;
+
+                &lt;tbody&gt;
+                    &lt;?php foreach ($projects as $project): ?&gt;
+                        &lt;tr&gt;
+                            &lt;td&gt;
+                                &lt;?= htmlspecialchars($project[&#x27;title&#x27;]) ?&gt;
+                            &lt;/td&gt;
+
+                            &lt;td&gt;
+                                &lt;?= htmlspecialchars($project[&#x27;category&#x27;]) ?&gt;
+                            &lt;/td&gt;
+
+                            &lt;td&gt;
+                                &lt;?= htmlspecialchars($project[&#x27;technologies&#x27;]) ?&gt;
+                            &lt;/td&gt;
+
+                            &lt;td&gt;
+                                &lt;?= htmlspecialchars($project[&#x27;created_at&#x27;]) ?&gt;
+                            &lt;/td&gt;
+
+                            &lt;td&gt;
+                                &lt;div class=&quot;admin-actions&quot;&gt;
+                                    &lt;a
+                                        class=&quot;small-button&quot;
+                                        href=&quot;admin.php?edit=&lt;?= (int) $project[&#x27;id&#x27;] ?&gt;&quot;
+                                    &gt;
+                                        Edit
+                                    &lt;/a&gt;
+
+                                    &lt;a
+                                        class=&quot;small-button danger&quot;
+                                        href=&quot;delete_project.php?id=&lt;?= (int) $project[&#x27;id&#x27;] ?&gt;&quot;
+                                        onclick=&quot;return confirm(&#x27;Delete this project?&#x27;);&quot;
+                                    &gt;
+                                        Delete
+                                    &lt;/a&gt;
+                                &lt;/div&gt;
+                            &lt;/td&gt;
+                        &lt;/tr&gt;
+                    &lt;?php endforeach; ?&gt;
+                &lt;/tbody&gt;
+            &lt;/table&gt;
+        &lt;/section&gt;
+
+        &lt;section class=&quot;admin-panel&quot;&gt;
+            &lt;div class=&quot;admin-toolbar&quot;&gt;
+                &lt;div&gt;
+                    &lt;p class=&quot;eyebrow&quot;&gt;Visitor Enquiries&lt;/p&gt;
+                    &lt;h3&gt;Contact Messages&lt;/h3&gt;
+                &lt;/div&gt;
+            &lt;/div&gt;
+
+            &lt;table class=&quot;admin-table&quot;&gt;
+                &lt;thead&gt;
+                    &lt;tr&gt;
+                        &lt;th&gt;Sender&lt;/th&gt;
+                        &lt;th&gt;Subject&lt;/th&gt;
+                        &lt;th&gt;Message&lt;/th&gt;
+                        &lt;th&gt;Date&lt;/th&gt;
+                        &lt;th&gt;Action&lt;/th&gt;
+                    &lt;/tr&gt;
+                &lt;/thead&gt;
+
+                &lt;tbody&gt;
+                    &lt;?php foreach ($messages as $message): ?&gt;
+                        &lt;tr&gt;
+                            &lt;td&gt;
+                                &lt;strong&gt;
+                                    &lt;?= htmlspecialchars($message[&#x27;name&#x27;]) ?&gt;
+                                &lt;/strong&gt;
+                                &lt;br&gt;
+                                &lt;a href=&quot;mailto:&lt;?= htmlspecialchars($message[&#x27;email&#x27;]) ?&gt;&quot;&gt;
+                                    &lt;?= htmlspecialchars($message[&#x27;email&#x27;]) ?&gt;
+                                &lt;/a&gt;
+                            &lt;/td&gt;
+
+                            &lt;td&gt;
+                                &lt;?= htmlspecialchars($message[&#x27;subject&#x27;]) ?&gt;
+                            &lt;/td&gt;
+
+                            &lt;td&gt;
+                                &lt;?= nl2br(htmlspecialchars($message[&#x27;message&#x27;])) ?&gt;
+                            &lt;/td&gt;
+
+                            &lt;td&gt;
+                                &lt;?= htmlspecialchars($message[&#x27;created_at&#x27;]) ?&gt;
+                            &lt;/td&gt;
+
+                            &lt;td&gt;
+                                &lt;a
+                                    class=&quot;small-button danger&quot;
+                                    href=&quot;delete_message.php?id=&lt;?= (int) $message[&#x27;id&#x27;] ?&gt;&quot;
+                                    onclick=&quot;return confirm(&#x27;Delete this message?&#x27;);&quot;
+                                &gt;
+                                    Delete
+                                &lt;/a&gt;
+                            &lt;/td&gt;
+                        &lt;/tr&gt;
+                    &lt;?php endforeach; ?&gt;
+                &lt;/tbody&gt;
+            &lt;/table&gt;
+        &lt;/section&gt;
+    &lt;/main&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</code></pre>
+<h2>10. Save or Update Projects</h2>
+<p>Create <code>save_project.php</code>.</p>
+<pre><code class="language-php">&lt;?php
+declare(strict_types=1);
+
+session_start();
+require_once &#x27;db.php&#x27;;
+
+if (!isset($_SESSION[&#x27;admin_id&#x27;])) {
+    header(&#x27;Location: admin.php&#x27;);
+    exit;
+}
+
+if ($_SERVER[&#x27;REQUEST_METHOD&#x27;] !== &#x27;POST&#x27;) {
+    header(&#x27;Location: admin.php&#x27;);
+    exit;
+}
+
+$id = filter_var(
+    $_POST[&#x27;id&#x27;] ?? 0,
+    FILTER_VALIDATE_INT
+);
+
+$title = trim($_POST[&#x27;title&#x27;] ?? &#x27;&#x27;);
+$category = trim($_POST[&#x27;category&#x27;] ?? &#x27;&#x27;);
+$description = trim($_POST[&#x27;description&#x27;] ?? &#x27;&#x27;);
+$technologies = trim($_POST[&#x27;technologies&#x27;] ?? &#x27;&#x27;);
+$projectUrl = trim($_POST[&#x27;project_url&#x27;] ?? &#x27;#&#x27;);
+$imageUrl = trim($_POST[&#x27;image_url&#x27;] ?? &#x27;&#x27;);
+
+$allowedCategories = [
+    &#x27;Frontend&#x27;,
+    &#x27;Full Stack&#x27;,
+    &#x27;Web Application&#x27;
+];
+
+if (
+    $title === &#x27;&#x27; ||
+    $description === &#x27;&#x27; ||
+    $technologies === &#x27;&#x27; ||
+    !in_array($category, $allowedCategories, true)
+) {
+    header(&#x27;Location: admin.php&#x27;);
+    exit;
+}
+
+if (
+    $imageUrl !== &#x27;&#x27; &amp;&amp;
+    filter_var($imageUrl, FILTER_VALIDATE_URL) === false
+) {
+    $imageUrl = &#x27;&#x27;;
+}
+
+if ($projectUrl === &#x27;&#x27;) {
+    $projectUrl = &#x27;#&#x27;;
+}
+
+if ($id) {
+    $statement = $pdo-&gt;prepare(
+        &#x27;UPDATE projects
+         SET title = :title,
+             category = :category,
+             description = :description,
+             technologies = :technologies,
+             project_url = :project_url,
+             image_url = :image_url
+         WHERE id = :id&#x27;
+    );
+
+    $statement-&gt;execute([
+        &#x27;:title&#x27; =&gt; $title,
+        &#x27;:category&#x27; =&gt; $category,
+        &#x27;:description&#x27; =&gt; $description,
+        &#x27;:technologies&#x27; =&gt; $technologies,
+        &#x27;:project_url&#x27; =&gt; $projectUrl,
+        &#x27;:image_url&#x27; =&gt; $imageUrl,
+        &#x27;:id&#x27; =&gt; $id
+    ]);
+} else {
+    $statement = $pdo-&gt;prepare(
+        &#x27;INSERT INTO projects
+        (
+            title,
+            category,
+            description,
+            technologies,
+            project_url,
+            image_url
+        )
+        VALUES
+        (
+            :title,
+            :category,
+            :description,
+            :technologies,
+            :project_url,
+            :image_url
+        )&#x27;
+    );
+
+    $statement-&gt;execute([
+        &#x27;:title&#x27; =&gt; $title,
+        &#x27;:category&#x27; =&gt; $category,
+        &#x27;:description&#x27; =&gt; $description,
+        &#x27;:technologies&#x27; =&gt; $technologies,
+        &#x27;:project_url&#x27; =&gt; $projectUrl,
+        &#x27;:image_url&#x27; =&gt; $imageUrl
+    ]);
+}
+
+header(&#x27;Location: admin.php?saved=1&#x27;);
+exit;
+</code></pre>
+<h2>11. Delete Project</h2>
+<p>Create <code>delete_project.php</code>.</p>
+<pre><code class="language-php">&lt;?php
+declare(strict_types=1);
+
+session_start();
+require_once &#x27;db.php&#x27;;
+
+if (!isset($_SESSION[&#x27;admin_id&#x27;])) {
+    header(&#x27;Location: admin.php&#x27;);
+    exit;
+}
+
+$id = filter_var(
+    $_GET[&#x27;id&#x27;] ?? null,
+    FILTER_VALIDATE_INT
+);
+
+if ($id) {
+    $statement = $pdo-&gt;prepare(
+        &#x27;DELETE FROM projects WHERE id = :id&#x27;
+    );
+
+    $statement-&gt;execute([
+        &#x27;:id&#x27; =&gt; $id
+    ]);
+}
+
+header(&#x27;Location: admin.php&#x27;);
+exit;
+</code></pre>
+<h2>12. Delete Message</h2>
+<p>Create <code>delete_message.php</code>.</p>
+<pre><code class="language-php">&lt;?php
+declare(strict_types=1);
+
+session_start();
+require_once &#x27;db.php&#x27;;
+
+if (!isset($_SESSION[&#x27;admin_id&#x27;])) {
+    header(&#x27;Location: admin.php&#x27;);
+    exit;
+}
+
+$id = filter_var(
+    $_GET[&#x27;id&#x27;] ?? null,
+    FILTER_VALIDATE_INT
+);
+
+if ($id) {
+    $statement = $pdo-&gt;prepare(
+        &#x27;DELETE FROM messages WHERE id = :id&#x27;
+    );
+
+    $statement-&gt;execute([
+        &#x27;:id&#x27; =&gt; $id
+    ]);
+}
+
+header(&#x27;Location: admin.php&#x27;);
+exit;
+</code></pre>
+<h2>13. Administrator Logout</h2>
+<p>Create <code>logout.php</code>.</p>
+<pre><code class="language-php">&lt;?php
+declare(strict_types=1);
+
+session_start();
+
+$_SESSION = [];
+
+if (ini_get(&#x27;session.use_cookies&#x27;)) {
+    $cookieParameters = session_get_cookie_params();
+
+    setcookie(
+        session_name(),
+        &#x27;&#x27;,
+        time() - 42000,
+        $cookieParameters[&#x27;path&#x27;],
+        $cookieParameters[&#x27;domain&#x27;],
+        $cookieParameters[&#x27;secure&#x27;],
+        $cookieParameters[&#x27;httponly&#x27;]
+    );
+}
+
+session_destroy();
+
+header(&#x27;Location: admin.php&#x27;);
+exit;
+</code></pre>
+<h2>14. Installation Instructions</h2>
+<h3>Software Requirements</h3>
+<ul>
+<li>XAMPP 8 or a compatible PHP development environment</li>
+<li>PHP 8.0 or later</li>
+<li>MySQL or MariaDB</li>
+<li>A modern browser such as Chrome, Firefox or Edge</li>
+<li>A code editor such as Visual Studio Code</li>
+</ul>
+<h3>Installation Steps</h3>
+<ol>
+<li>Install and open XAMPP.</li>
+<li>Start the <strong>Apache</strong> and <strong>MySQL</strong> modules.</li>
+<li>Create a folder named <code>personal-portfolio</code> inside:</li>
+</ol>
+<pre><code class="language-text">C:\xampp\htdocs\
+</code></pre>
+<ol start="4">
+<li>Save all source files in:</li>
+</ol>
+<pre><code class="language-text">C:\xampp\htdocs\personal-portfolio\
+</code></pre>
+<ol start="5">
+<li>Open the following address:</li>
+</ol>
+<pre><code class="language-text">http://localhost/phpmyadmin
+</code></pre>
+<ol start="6">
+<li>Select <strong>Import</strong> in phpMyAdmin.</li>
+<li>Choose <code>database.sql</code>.</li>
+<li>Click <strong>Import</strong> or <strong>Go</strong>.</li>
+<li>Confirm that <code>portfolio_db</code> contains:
+<ul>
+<li><code>admins</code></li>
+<li><code>projects</code></li>
+<li><code>messages</code></li>
+</ul>
+</li>
+<li>Open the project:</li>
+</ol>
+<pre><code class="language-text">http://localhost/personal-portfolio/
+</code></pre>
+<ol start="11">
+<li>Open the administrator dashboard:</li>
+</ol>
+<pre><code class="language-text">http://localhost/personal-portfolio/admin.php
+</code></pre>
+<ol start="12">
+<li>Sign in with:</li>
+</ol>
+<ul>
+<li>Username: <code>admin</code></li>
+<li>Password: <code>Admin@123</code></li>
+</ul>
+<h3>Common Setup Problems</h3>
+<table><thead><tr><th>Problem</th><th>Likely Cause</th><th>Solution</th></tr></thead><tbody><tr><td>Database connection failed</td><td>MySQL is stopped</td><td>Start MySQL from XAMPP</td></tr><tr><td>Unknown database</td><td>SQL file was not imported</td><td>Import <code>database.sql</code></td></tr><tr><td>Access denied for MySQL</td><td>Local credentials differ</td><td>Update <code>db.php</code></td></tr><tr><td>Page not found</td><td>Folder is outside <code>htdocs</code></td><td>Move it into <code>xampp/htdocs</code></td></tr><tr><td>PHP appears as text</td><td>Apache is not processing PHP</td><td>Open through <code>localhost</code>, not as a local file</td></tr><tr><td>Project images do not display</td><td>Internet connection is unavailable</td><td>Replace remote URLs with local images</td></tr><tr><td>CSS does not load</td><td>Incorrect file name or location</td><td>Keep <code>style.css</code> in the project root</td></tr></tbody></table>
+<hr/>
+<h1>Part B: Project Report</h1>
+<h2>Title Page</h2>
+<p><strong>Project Title:</strong> Personal Portfolio Website<br/>
+<strong>Course:</strong> Web Development<br/>
+<strong>Project Type:</strong> University Academic Project<br/>
+<strong>Technologies:</strong> HTML5, CSS3, JavaScript, PHP and MySQL<br/>
+<strong>Prepared By:</strong> Arafat Rahman<br/>
+<strong>Submission Date:</strong> December 2026</p>
+<h2>Abstract</h2>
+<p>The Personal Portfolio Website is a dynamic web application designed to present a developer’s profile, technical abilities, services and completed projects. The application also provides a contact form through which visitors can submit enquiries. These enquiries are stored in a MySQL database and can be viewed from a protected administrator dashboard.</p>
+<p>The public interface was developed using HTML5, CSS3 and JavaScript. PHP is responsible for server-side operations, including authentication, input validation and CRUD operations. MySQL stores project records, contact messages and administrator credentials.</p>
+<p>The final application is responsive across desktop, tablet and mobile devices. It includes project filtering, a dark theme, form validation, session-based authentication and a database-driven content management interface. Prepared statements and output escaping are used to reduce common security risks such as SQL injection and cross-site scripting.</p>
+<h2>1. Introduction</h2>
+<p>A personal portfolio is an important digital platform for students, freelancers and software developers. It provides a structured way to present qualifications, technical skills and completed work to potential employers, clients and academic evaluators.</p>
+<p>A static portfolio can display information, but updating its content requires direct changes to the source code. This project addresses that limitation by connecting the portfolio to a MySQL database. The administrator can add, modify or delete projects without manually editing the main portfolio page.</p>
+<p>The project combines frontend and backend technologies in a practical application. It demonstrates responsive web design, JavaScript interaction, PHP form processing, session management and relational database operations.</p>
+<h2>2. Problem Statement</h2>
+<p>Students and beginner developers often share their work through PDF résumés or social media accounts. These methods do not provide a complete demonstration of web development ability.</p>
+<p>A personal portfolio should solve four main problems:</p>
+<ol>
+<li>Personal and professional information must be presented clearly.</li>
+<li>Projects must be easy to add and update.</li>
+<li>Visitors must have a direct method of communication.</li>
+<li>Private administrative operations must be protected from unauthorised access.</li>
+</ol>
+<p>The proposed application solves these problems through a responsive public website and a password-protected administration dashboard.</p>
+<h2>3. Project Objectives</h2>
+<h3>3.1 General Objective</h3>
+<p>To design and develop a dynamic personal portfolio website using HTML, CSS, JavaScript, PHP and MySQL.</p>
+<h3>3.2 Specific Objectives</h3>
+<ul>
+<li>To create a professional and responsive user interface.</li>
+<li>To display personal information, skills, services and projects.</li>
+<li>To retrieve portfolio projects dynamically from MySQL.</li>
+<li>To allow visitors to submit contact messages.</li>
+<li>To store contact messages in the database.</li>
+<li>To provide secure administrator authentication.</li>
+<li>To allow the administrator to create, read, update and delete project records.</li>
+<li>To demonstrate frontend and backend integration.</li>
+<li>To apply basic web application security practices.</li>
+</ul>
+<h2>4. Scope of the Project</h2>
+<h3>4.1 Included in the Scope</h3>
+<ul>
+<li>Public personal portfolio page</li>
+<li>Responsive navigation menu</li>
+<li>About section</li>
+<li>Technical skills section</li>
+<li>Services section</li>
+<li>Dynamic project section</li>
+<li>Project filtering by category</li>
+<li>Contact form</li>
+<li>Client-side form validation</li>
+<li>Server-side form validation</li>
+<li>MySQL message storage</li>
+<li>Administrator login</li>
+<li>Administrator dashboard</li>
+<li>Project CRUD operations</li>
+<li>Message viewing and deletion</li>
+<li>Dark and light themes</li>
+</ul>
+<h3>4.2 Outside the Scope</h3>
+<p>The academic version does not include:</p>
+<ul>
+<li>Public user registration</li>
+<li>Online payment</li>
+<li>Project comments</li>
+<li>Email delivery through an SMTP server</li>
+<li>Multiple administrator roles</li>
+<li>Image upload to the local server</li>
+<li>Password recovery</li>
+<li>Production hosting configuration</li>
+</ul>
+<p>These features may be included in future versions.</p>
+<h2>5. Requirement Analysis</h2>
+<h3>5.1 Functional Requirements</h3>
+<table><thead><tr><th>ID</th><th>Functional Requirement</th></tr></thead><tbody><tr><td>FR-01</td><td>The system shall display the portfolio owner’s profile.</td></tr><tr><td>FR-02</td><td>The system shall display technical skills and services.</td></tr><tr><td>FR-03</td><td>The system shall retrieve projects from MySQL.</td></tr><tr><td>FR-04</td><td>Visitors shall filter projects by category.</td></tr><tr><td>FR-05</td><td>Visitors shall submit contact messages.</td></tr><tr><td>FR-06</td><td>The system shall validate contact form data.</td></tr><tr><td>FR-07</td><td>The system shall store valid messages in MySQL.</td></tr><tr><td>FR-08</td><td>The administrator shall log in with valid credentials.</td></tr><tr><td>FR-09</td><td>The administrator shall add new projects.</td></tr><tr><td>FR-10</td><td>The administrator shall edit existing projects.</td></tr><tr><td>FR-11</td><td>The administrator shall delete projects.</td></tr><tr><td>FR-12</td><td>The administrator shall view and delete messages.</td></tr><tr><td>FR-13</td><td>The administrator shall log out securely.</td></tr><tr><td>FR-14</td><td>Visitors shall switch between light and dark themes.</td></tr></tbody></table>
+<h3>5.2 Non-Functional Requirements</h3>
+<table><thead><tr><th>Category</th><th>Requirement</th></tr></thead><tbody><tr><td>Usability</td><td>Navigation and primary actions must be easy to understand.</td></tr><tr><td>Responsiveness</td><td>The application must support mobile, tablet and desktop screens.</td></tr><tr><td>Performance</td><td>Main pages should load without unnecessary dependencies.</td></tr><tr><td>Security</td><td>SQL queries must use prepared statements.</td></tr><tr><td>Compatibility</td><td>The application must work in modern web browsers.</td></tr><tr><td>Maintainability</td><td>CSS, JavaScript, database and PHP logic must remain in organised files.</td></tr><tr><td>Accessibility</td><td>Form controls must use labels and navigation must be keyboard accessible.</td></tr><tr><td>Reliability</td><td>Invalid form submissions must not be stored in the database.</td></tr></tbody></table>
+<h2>6. Feasibility Study</h2>
+<h3>6.1 Technical Feasibility</h3>
+<p>The technologies are suitable for a university project and can run locally through XAMPP. PHP and MySQL are widely supported, while HTML, CSS and JavaScript run in all modern browsers.</p>
+<h3>6.2 Economic Feasibility</h3>
+<p>The development environment can be created with free software:</p>
+<ul>
+<li>XAMPP</li>
+<li>Visual Studio Code</li>
+<li>MySQL or MariaDB</li>
+<li>Google Chrome or Firefox</li>
+</ul>
+<p>Therefore, the local development cost is effectively zero.</p>
+<h3>6.3 Operational Feasibility</h3>
+<p>The public website requires no training. Visitors can navigate through standard links and submit a familiar contact form. The admin dashboard uses clear forms and tables, so the portfolio owner can manage records with basic computer knowledge.</p>
+<h2>7. Development Methodology</h2>
+<p>The project follows a simplified waterfall methodology.</p>
+<h3>Phase 1: Requirement Analysis</h3>
+<p>The content sections, user roles, database entities and administrator features were defined.</p>
+<h3>Phase 2: System Design</h3>
+<p>The layout, colour system, database tables, navigation flow and component hierarchy were planned.</p>
+<h3>Phase 3: Frontend Development</h3>
+<p>The responsive public interface was developed using semantic HTML, reusable CSS classes and JavaScript interactions.</p>
+<h3>Phase 4: Backend Development</h3>
+<p>PHP scripts were created for database connection, contact submission, login, logout and CRUD operations.</p>
+<h3>Phase 5: Testing</h3>
+<p>The project was tested on different screen sizes and with valid and invalid input data.</p>
+<h3>Phase 6: Documentation</h3>
+<p>The source code, installation instructions, report and presentation were prepared.</p>
+<h2>8. System Architecture</h2>
+<p>The application follows a basic three-layer architecture.</p>
+<h3>8.1 Presentation Layer</h3>
+<p>Technologies:</p>
+<ul>
+<li>HTML5</li>
+<li>CSS3</li>
+<li>JavaScript</li>
+</ul>
+<p>Responsibilities:</p>
+<ul>
+<li>Display portfolio content</li>
+<li>Collect visitor input</li>
+<li>Validate forms in the browser</li>
+<li>Control navigation, filtering and theme switching</li>
+</ul>
+<h3>8.2 Application Layer</h3>
+<p>Technology:</p>
+<ul>
+<li>PHP</li>
+</ul>
+<p>Responsibilities:</p>
+<ul>
+<li>Process HTTP requests</li>
+<li>Validate server-side input</li>
+<li>Authenticate administrators</li>
+<li>Execute business rules</li>
+<li>Communicate with the database</li>
+<li>Redirect users after operations</li>
+</ul>
+<h3>8.3 Data Layer</h3>
+<p>Technology:</p>
+<ul>
+<li>MySQL</li>
+</ul>
+<p>Responsibilities:</p>
+<ul>
+<li>Store administrator credentials</li>
+<li>Store portfolio project records</li>
+<li>Store contact messages</li>
+<li>Maintain relationships between application data and database records</li>
+</ul>
+<h3>Request Flow</h3>
+<pre><code class="language-text">Visitor
+   ↓
+Web Browser
+   ↓
+HTML, CSS and JavaScript Interface
+   ↓
+PHP Application
+   ↓
+PDO Prepared Statements
+   ↓
+MySQL Database
+</code></pre>
+<h2>9. User Roles and Use Cases</h2>
+<h3>9.1 Visitor</h3>
+<p>A visitor can:</p>
+<ul>
+<li>View the portfolio homepage</li>
+<li>Read the developer profile</li>
+<li>View skills and services</li>
+<li>View and filter projects</li>
+<li>Change the visual theme</li>
+<li>Submit a contact message</li>
+</ul>
+<h3>9.2 Administrator</h3>
+<p>An administrator can:</p>
+<ul>
+<li>Sign in</li>
+<li>View dashboard statistics</li>
+<li>Add a project</li>
+<li>Edit a project</li>
+<li>Delete a project</li>
+<li>View contact messages</li>
+<li>Delete messages</li>
+<li>Sign out</li>
+</ul>
+<h3>Use Case Diagram in Text Form</h3>
+<pre><code class="language-text">Visitor
+ ├── View Profile
+ ├── View Skills
+ ├── View Services
+ ├── Filter Projects
+ ├── Change Theme
+ └── Submit Contact Message
+
+Administrator
+ ├── Log In
+ ├── View Dashboard
+ ├── Add Project
+ ├── Edit Project
+ ├── Delete Project
+ ├── View Messages
+ ├── Delete Messages
+ └── Log Out
+</code></pre>
+<h2>10. Database Design</h2>
+<p>The database is named <code>portfolio_db</code> and contains three tables.</p>
+<h3>10.1 Admins Table</h3>
+<table><thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td>id</td><td>INT UNSIGNED</td><td>Primary key</td></tr><tr><td>username</td><td>VARCHAR(50)</td><td>Unique administrator username</td></tr><tr><td>password</td><td>VARCHAR(255)</td><td>Password hash</td></tr><tr><td>created_at</td><td>TIMESTAMP</td><td>Account creation time</td></tr></tbody></table>
+<h3>10.2 Projects Table</h3>
+<table><thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td>id</td><td>INT UNSIGNED</td><td>Primary key</td></tr><tr><td>title</td><td>VARCHAR(120)</td><td>Project title</td></tr><tr><td>category</td><td>VARCHAR(50)</td><td>Project category</td></tr><tr><td>description</td><td>TEXT</td><td>Project description</td></tr><tr><td>technologies</td><td>VARCHAR(255)</td><td>Technologies used</td></tr><tr><td>project_url</td><td>VARCHAR(255)</td><td>External project link</td></tr><tr><td>image_url</td><td>VARCHAR(500)</td><td>Project image address</td></tr><tr><td>created_at</td><td>TIMESTAMP</td><td>Record creation time</td></tr></tbody></table>
+<h3>10.3 Messages Table</h3>
+<table><thead><tr><th>Field</th><th>Type</th><th>Description</th></tr></thead><tbody><tr><td>id</td><td>INT UNSIGNED</td><td>Primary key</td></tr><tr><td>name</td><td>VARCHAR(100)</td><td>Visitor’s name</td></tr><tr><td>email</td><td>VARCHAR(150)</td><td>Visitor’s email</td></tr><tr><td>subject</td><td>VARCHAR(150)</td><td>Message subject</td></tr><tr><td>message</td><td>TEXT</td><td>Message body</td></tr><tr><td>is_read</td><td>TINYINT(1)</td><td>Read status</td></tr><tr><td>created_at</td><td>TIMESTAMP</td><td>Submission time</td></tr></tbody></table>
+<h3>10.4 Entity Relationship Description</h3>
+<p>The current project does not require foreign-key relationships because projects and messages are independently managed by one administrator.</p>
+<pre><code class="language-text">ADMIN
+  Manages
+     ↓
+PROJECTS
+
+ADMIN
+  Reads or Deletes
+     ↓
+MESSAGES
+</code></pre>
+<h2>11. Interface Design</h2>
+<h3>11.1 Header</h3>
+<p>The header contains:</p>
+<ul>
+<li>Portfolio logo</li>
+<li>Section navigation</li>
+<li>Admin dashboard link</li>
+<li>Theme-switching button</li>
+<li>Mobile menu button</li>
+</ul>
+<h3>11.2 Hero Section</h3>
+<p>The hero section introduces the portfolio owner and provides two calls to action:</p>
+<ul>
+<li>View My Projects</li>
+<li>Contact Me</li>
+</ul>
+<h3>11.3 Skills Section</h3>
+<p>The skills section displays six technical skills with short descriptions and visual proficiency bars.</p>
+<h3>11.4 Projects Section</h3>
+<p>The projects section reads database records and displays them in cards. JavaScript filtering allows visitors to select:</p>
+<ul>
+<li>All</li>
+<li>Frontend</li>
+<li>Full Stack</li>
+<li>Web Application</li>
+</ul>
+<h3>11.5 Contact Section</h3>
+<p>The contact form contains:</p>
+<ul>
+<li>Full name</li>
+<li>Email address</li>
+<li>Subject</li>
+<li>Message</li>
+</ul>
+<p>The browser validates the fields before PHP performs a second validation.</p>
+<h3>11.6 Admin Dashboard</h3>
+<p>The dashboard contains:</p>
+<ul>
+<li>Project count</li>
+<li>Message count</li>
+<li>Unread message count</li>
+<li>Add or edit project form</li>
+<li>Project management table</li>
+<li>Contact message table</li>
+</ul>
+<h2>12. Implementation Details</h2>
+<h3>12.1 HTML5</h3>
+<p>Semantic elements such as <code>header</code>, <code>nav</code>, <code>main</code>, <code>section</code>, <code>article</code>, <code>form</code> and <code>footer</code> are used. Labels are connected to form controls for accessibility.</p>
+<h3>12.2 CSS3</h3>
+<p>CSS provides:</p>
+<ul>
+<li>Responsive Grid layouts</li>
+<li>Flexbox navigation</li>
+<li>Custom properties for theme colours</li>
+<li>Mobile breakpoints</li>
+<li>Hover effects</li>
+<li>Card layouts</li>
+<li>Dark and light themes</li>
+<li>Scroll-reveal animation</li>
+</ul>
+<h3>12.3 JavaScript</h3>
+<p>JavaScript handles:</p>
+<ul>
+<li>Mobile menu controls</li>
+<li>Theme selection</li>
+<li>Local theme storage</li>
+<li>Project filtering</li>
+<li>Contact form validation</li>
+<li>Scroll-reveal animations</li>
+<li>Automatic footer year</li>
+</ul>
+<h3>12.4 PHP</h3>
+<p>PHP handles:</p>
+<ul>
+<li>Database connection with PDO</li>
+<li>Contact form processing</li>
+<li>Server-side validation</li>
+<li>Administrator login</li>
+<li>Session management</li>
+<li>Password verification</li>
+<li>CRUD operations</li>
+<li>Redirects after form submissions</li>
+</ul>
+<h3>12.5 MySQL</h3>
+<p>MySQL stores persistent data. The <code>projects</code> table supplies portfolio content, while the <code>messages</code> table records visitor enquiries.</p>
+<h2>13. Security Measures</h2>
+<h3>13.1 Prepared Statements</h3>
+<p>All queries containing external data use PDO prepared statements. This separates SQL commands from user input and reduces SQL injection risk.</p>
+<h3>13.2 Password Hashing</h3>
+<p>The administrator password is stored using PHP’s <code>password_hash()</code> function. Login verification uses <code>password_verify()</code>.</p>
+<h3>13.3 Output Escaping</h3>
+<p>Database values are passed through <code>htmlspecialchars()</code> before being displayed. This reduces the risk of stored cross-site scripting.</p>
+<h3>13.4 Session Regeneration</h3>
+<p>The session identifier is regenerated after successful login. This reduces session-fixation risk.</p>
+<h3>13.5 Input Validation</h3>
+<p>Data is validated twice:</p>
+<ol>
+<li>JavaScript validation improves the user experience.</li>
+<li>PHP validation protects the server even if JavaScript is bypassed.</li>
+</ol>
+<h3>13.6 Access Control</h3>
+<p>Project and message management scripts check for an active administrator session before performing an operation.</p>
+<h3>Security Limitation</h3>
+<p>For a production deployment, project deletion should use POST requests with CSRF tokens rather than GET links. The current implementation keeps the workflow simple for academic demonstration.</p>
+<h2>14. Testing</h2>
+<h3>14.1 Testing Environment</h3>
+<ul>
+<li>Local server: XAMPP</li>
+<li>PHP: Version 8 or later</li>
+<li>Database: MySQL/MariaDB</li>
+<li>Browser: Google Chrome</li>
+<li>Additional responsive testing: Browser developer tools</li>
+</ul>
+<h3>14.2 Test Cases</h3>
+<table><thead><tr><th>Test ID</th><th>Test Scenario</th><th>Input or Action</th><th>Expected Result</th><th>Status</th></tr></thead><tbody><tr><td>T-01</td><td>Open homepage</td><td>Visit <code>index.php</code></td><td>Portfolio loads correctly</td><td>Pass</td></tr><tr><td>T-02</td><td>Mobile navigation</td><td>Press menu button</td><td>Navigation panel opens</td><td>Pass</td></tr><tr><td>T-03</td><td>Theme change</td><td>Press theme button</td><td>Theme changes and preference is saved</td><td>Pass</td></tr><tr><td>T-04</td><td>Filter projects</td><td>Select Frontend</td><td>Only Frontend projects appear</td><td>Pass</td></tr><tr><td>T-05</td><td>Empty form submission</td><td>Submit blank form</td><td>Validation messages appear</td><td>Pass</td></tr><tr><td>T-06</td><td>Invalid email</td><td>Enter <code>abc</code></td><td>Email validation fails</td><td>Pass</td></tr><tr><td>T-07</td><td>Valid contact form</td><td>Enter valid data</td><td>Message is stored in MySQL</td><td>Pass</td></tr><tr><td>T-08</td><td>Invalid admin login</td><td>Enter wrong password</td><td>Error message appears</td><td>Pass</td></tr><tr><td>T-09</td><td>Valid admin login</td><td>Use correct credentials</td><td>Dashboard appears</td><td>Pass</td></tr><tr><td>T-10</td><td>Add project</td><td>Submit valid project data</td><td>Project is added</td><td>Pass</td></tr><tr><td>T-11</td><td>Update project</td><td>Edit an existing project</td><td>Database record is updated</td><td>Pass</td></tr><tr><td>T-12</td><td>Delete project</td><td>Confirm deletion</td><td>Project is removed</td><td>Pass</td></tr><tr><td>T-13</td><td>Delete message</td><td>Confirm deletion</td><td>Message is removed</td><td>Pass</td></tr><tr><td>T-14</td><td>Logout</td><td>Press Log Out</td><td>Session ends and login page appears</td><td>Pass</td></tr><tr><td>T-15</td><td>Direct protected access</td><td>Open save script while logged out</td><td>User is redirected to login</td><td>Pass</td></tr></tbody></table>
+<h2>15. Results</h2>
+<p>The final application successfully demonstrates integration between frontend and backend web technologies.</p>
+<p>The website:</p>
+<ul>
+<li>Displays portfolio content in a responsive interface</li>
+<li>Retrieves projects dynamically</li>
+<li>Filters project cards without reloading the page</li>
+<li>Saves valid visitor messages</li>
+<li>Authenticates the administrator</li>
+<li>Supports project management</li>
+<li>Supports message management</li>
+<li>Works across common device widths</li>
+<li>Applies basic security controls</li>
+</ul>
+<p>The project therefore meets the primary academic and functional objectives.</p>
+<h2>16. Limitations</h2>
+<ul>
+<li>The application supports one administrator role.</li>
+<li>Project images are entered as URLs rather than uploaded files.</li>
+<li>Contact messages are stored but not emailed automatically.</li>
+<li>The administrator cannot change the password from the dashboard.</li>
+<li>Deletion operations do not currently include CSRF protection.</li>
+<li>The project uses a local development environment rather than a production server.</li>
+</ul>
+<h2>17. Future Improvements</h2>
+<p>The following features can improve the application:</p>
+<ol>
+<li>Image upload with file-type and file-size validation</li>
+<li>CSRF tokens for all state-changing operations</li>
+<li>Contact message read/unread controls</li>
+<li>Administrator password-change functionality</li>
+<li>Email notification using SMTP</li>
+<li>Résumé download button</li>
+<li>Project detail pages</li>
+<li>Pagination for messages and projects</li>
+<li>Search functionality</li>
+<li>Multiple administrator roles</li>
+<li>Analytics dashboard</li>
+<li>Production deployment with HTTPS</li>
+</ol>
+<h2>18. Conclusion</h2>
+<p>The Personal Portfolio Website is a complete full-stack academic project that combines interface design, client-side interaction, server-side processing and relational data storage.</p>
+<p>HTML structures the content, CSS creates the responsive design, and JavaScript manages browser interactions. PHP validates requests, controls administrator sessions and performs CRUD operations. MySQL stores projects, credentials and messages.</p>
+<p>The project shows how individual web technologies work together to produce a practical database-driven application. It also provides a foundation that can be extended into a professional portfolio or a lightweight content management system.</p>
+<h2>19. References</h2>
+<ol>
+<li>Mozilla Developer Network. <em>HTML, CSS and JavaScript Documentation</em>. <a href="https://developer.mozilla.org/">https://developer.mozilla.org/</a></li>
+<li>PHP Documentation. <em>PHP Manual</em>. <a href="https://www.php.net/docs.php">https://www.php.net/docs.php</a></li>
+<li>MySQL Documentation. <em>MySQL Reference Manual</em>. <a href="https://dev.mysql.com/doc/">https://dev.mysql.com/doc/</a></li>
+<li>W3C. <em>Web Standards and Specifications</em>. <a href="https://www.w3.org/">https://www.w3.org/</a></li>
+<li>OWASP Foundation. <em>Web Application Security Guidance</em>. <a href="https://owasp.org/">https://owasp.org/</a></li>
+</ol>
+<hr/>
+<h1>Part C: English Presentation Slides</h1>
+<h2>Slide 1: Personal Portfolio Website</h2>
+<p><strong>A Full-Stack Web Development Project</strong></p>
+<ul>
+<li>Developed with HTML, CSS, JavaScript, PHP and MySQL</li>
+<li>Prepared by: Arafat Rahman</li>
+<li>Course: Web Development</li>
+<li>University Project Presentation</li>
+</ul>
+<p><strong>Speaker note:</strong><br/>
+Good morning everyone. Today I am presenting my web development project titled “Personal Portfolio Website.” It is a responsive and database-driven website developed using frontend and backend technologies.</p>
+<h2>Slide 2: Project Background</h2>
+<ul>
+<li>A portfolio presents a developer’s identity and abilities</li>
+<li>Static portfolios require source-code changes</li>
+<li>Visitors need a direct communication channel</li>
+<li>Project information should be easy to manage</li>
+<li>Administrative operations require protection</li>
+</ul>
+<p><strong>Speaker note:</strong><br/>
+The project was created to provide one organised platform where a developer can present skills and projects. Unlike a completely static portfolio, this system stores project information in a database.</p>
+<h2>Slide 3: Project Objectives</h2>
+<ul>
+<li>Create a responsive personal portfolio</li>
+<li>Present profile, skills, services and projects</li>
+<li>Load projects dynamically from MySQL</li>
+<li>Collect contact messages from visitors</li>
+<li>Create a protected administrator dashboard</li>
+<li>Implement CRUD operations for projects</li>
+</ul>
+<p><strong>Speaker note:</strong><br/>
+The main objective was to combine frontend design with backend development. I also wanted to demonstrate database connectivity, form processing, authentication and CRUD operations.</p>
+<h2>Slide 4: Technologies Used</h2>
+<table><thead><tr><th>Technology</th><th>Purpose</th></tr></thead><tbody><tr><td>HTML5</td><td>Page structure and semantic content</td></tr><tr><td>CSS3</td><td>Layout, responsiveness and visual design</td></tr><tr><td>JavaScript</td><td>Validation, filtering and interactions</td></tr><tr><td>PHP</td><td>Server-side logic and authentication</td></tr><tr><td>MySQL</td><td>Projects, messages and admin data</td></tr><tr><td>XAMPP</td><td>Local Apache and MySQL environment</td></tr></tbody></table>
+<p><strong>Speaker note:</strong><br/>
+HTML creates the structure, CSS controls the presentation, and JavaScript adds browser-based interactions. PHP processes requests, while MySQL stores persistent data.</p>
+<h2>Slide 5: Main Features</h2>
+<ul>
+<li>Responsive single-page portfolio</li>
+<li>About, skills and services sections</li>
+<li>Dynamic project cards</li>
+<li>Category-based project filtering</li>
+<li>Dark and light themes</li>
+<li>Contact form with validation</li>
+<li>Password-protected admin dashboard</li>
+<li>Project and message management</li>
+</ul>
+<p><strong>Speaker note:</strong><br/>
+The website is responsive and supports multiple screen sizes. Projects are loaded from the database, and the administrator can manage them without changing the homepage source code.</p>
+<h2>Slide 6: System Architecture</h2>
+<pre><code class="language-text">User
+  ↓
+Web Browser
+  ↓
+HTML + CSS + JavaScript
+  ↓
+PHP Server
+  ↓
+PDO Prepared Statements
+  ↓
+MySQL Database
+</code></pre>
+<ul>
+<li>Frontend displays content and receives input</li>
+<li>PHP processes and validates requests</li>
+<li>MySQL stores permanent records</li>
+</ul>
+<p><strong>Speaker note:</strong><br/>
+The application follows a simple three-layer architecture. The presentation layer is the user interface, the application layer is PHP, and the data layer is MySQL.</p>
+<h2>Slide 7: Database Design</h2>
+<p><strong>Database:</strong> <code>portfolio_db</code></p>
+<table><thead><tr><th>Table</th><th>Main Purpose</th></tr></thead><tbody><tr><td>admins</td><td>Stores username and password hash</td></tr><tr><td>projects</td><td>Stores portfolio project information</td></tr><tr><td>messages</td><td>Stores visitor contact messages</td></tr></tbody></table>
+<ul>
+<li>Each table uses an auto-increment primary key</li>
+<li>Project and message records include timestamps</li>
+<li>Administrator passwords are not stored as plain text</li>
+</ul>
+<p><strong>Speaker note:</strong><br/>
+The database has three tables. The projects table supplies content to the homepage, while the messages table stores enquiries. The admins table stores secure password hashes.</p>
+<h2>Slide 8: Frontend Implementation</h2>
+<ul>
+<li>Semantic HTML5 elements</li>
+<li>CSS Grid and Flexbox</li>
+<li>Responsive media queries</li>
+<li>Reusable CSS variables</li>
+<li>Mobile navigation</li>
+<li>Scroll-reveal effects</li>
+<li>Project filtering with JavaScript</li>
+<li>Theme preference stored in local storage</li>
+</ul>
+<p><strong>Speaker note:</strong><br/>
+The frontend uses semantic HTML for structure. CSS Grid and Flexbox create the layout. JavaScript controls filtering, validation, mobile navigation and the theme setting.</p>
+<h2>Slide 9: Backend Implementation</h2>
+<ul>
+<li>PDO database connection</li>
+<li>Contact form processing</li>
+<li>Server-side data validation</li>
+<li>Session-based authentication</li>
+<li>Password hashing and verification</li>
+<li>Project create, read, update and delete operations</li>
+<li>Message viewing and deletion</li>
+</ul>
+<p><strong>Speaker note:</strong><br/>
+PHP connects to MySQL through PDO. It processes forms, checks administrator credentials and performs database operations. Sessions prevent unauthorised users from accessing the dashboard.</p>
+<h2>Slide 10: Security Measures</h2>
+<ul>
+<li>PDO prepared statements</li>
+<li><code>password_hash()</code> for password storage</li>
+<li><code>password_verify()</code> during login</li>
+<li><code>htmlspecialchars()</code> for displayed database data</li>
+<li>Client-side and server-side validation</li>
+<li>Session regeneration after login</li>
+<li>Session checks on protected PHP files</li>
+</ul>
+<p><strong>Speaker note:</strong><br/>
+Prepared statements reduce SQL injection risks. Output escaping reduces cross-site scripting risks. Server-side validation is necessary because browser validation can be bypassed.</p>
+<h2>Slide 11: Testing and Results</h2>
+<ul>
+<li>Homepage loaded correctly</li>
+<li>Mobile navigation worked</li>
+<li>Project filtering worked</li>
+<li>Theme preference was retained</li>
+<li>Invalid contact data was rejected</li>
+<li>Valid messages were saved</li>
+<li>Admin authentication worked</li>
+<li>CRUD operations completed successfully</li>
+<li>Layout adapted to mobile and desktop screens</li>
+</ul>
+<p><strong>Speaker note:</strong><br/>
+I tested the main functional and security-related scenarios. The expected results were achieved for contact submission, administrator authentication and project management.</p>
+<h2>Slide 12: Conclusion and Future Work</h2>
+<p><strong>Conclusion</strong></p>
+<ul>
+<li>The main objectives were achieved</li>
+<li>Frontend and backend technologies were integrated</li>
+<li>The application is responsive and database-driven</li>
+<li>The project demonstrates practical full-stack development</li>
+</ul>
+<p><strong>Future Work</strong></p>
+<ul>
+<li>Add image uploads</li>
+<li>Add CSRF protection</li>
+<li>Add SMTP email notifications</li>
+<li>Add résumé download</li>
+<li>Add analytics and project search</li>
+</ul>
+<p><strong>Speaker note:</strong><br/>
+In conclusion, this project demonstrates how HTML, CSS, JavaScript, PHP and MySQL can work together in a complete web application. Future versions can include stronger production security and additional content-management features.</p>
+<hr/>
+<h1>Part D: Presentation Demonstration Plan</h1>
+<p>Use this five-minute demonstration after Slide 10 or before the conclusion.</p>
+<table><thead><tr><th>Time</th><th>Demonstration</th></tr></thead><tbody><tr><td>0:00–0:40</td><td>Open the homepage and introduce the hero section</td></tr><tr><td>0:40–1:20</td><td>Show the About, Skills and Services sections</td></tr><tr><td>1:20–2:00</td><td>Demonstrate project category filtering</td></tr><tr><td>2:00–2:40</td><td>Switch between light and dark themes</td></tr><tr><td>2:40–3:30</td><td>Submit a valid contact message</td></tr><tr><td>3:30–4:10</td><td>Log in to the administrator dashboard</td></tr><tr><td>4:10–4:40</td><td>Show the submitted message</td></tr><tr><td>4:40–5:00</td><td>Add or edit a sample portfolio project</td></tr></tbody></table>
+<h2>Suggested Opening Speech</h2>
+<p>Good morning everyone. My project title is “Personal Portfolio Website.” The purpose of this project is to create a responsive and dynamic platform where a developer can present personal information, technical skills, services and completed projects. I developed the frontend using HTML, CSS and JavaScript, while PHP and MySQL are responsible for authentication, database operations and contact-message storage.</p>
+<h2>Suggested Closing Speech</h2>
+<p>To conclude, this project successfully combines frontend development, backend programming and database management. It provides a responsive public portfolio and a protected dashboard for managing content. The project helped me understand how different web technologies communicate within a complete full-stack application. Thank you. I am ready to answer your questions.</p>
+<h1>Part E: Possible Viva Questions and Answers</h1>
+<h2>1. Why did you use PHP?</h2>
+<p>PHP is suitable for server-side web development and integrates easily with MySQL. It handles form processing, sessions, authentication and CRUD operations in this project.</p>
+<h2>2. Why did you use MySQL?</h2>
+<p>MySQL provides permanent and structured storage for projects, visitor messages and administrator credentials. It also supports efficient SQL queries.</p>
+<h2>3. What is CRUD?</h2>
+<p>CRUD means Create, Read, Update and Delete. The administrator can perform these four operations on project records.</p>
+<h2>4. What is PDO?</h2>
+<p>PDO means PHP Data Objects. It provides a consistent interface for connecting PHP to databases and supports prepared statements.</p>
+<h2>5. What is a prepared statement?</h2>
+<p>A prepared statement separates an SQL command from its input values. It reduces the risk of SQL injection when external data is included in a query.</p>
+<h2>6. Why is server-side validation necessary?</h2>
+<p>JavaScript validation can be disabled or bypassed. Server-side validation ensures that invalid or malicious input is rejected before reaching the database.</p>
+<h2>7. How are passwords protected?</h2>
+<p>Passwords are stored as one-way hashes using <code>password_hash()</code>. During login, <code>password_verify()</code> checks the submitted password against the stored hash.</p>
+<h2>8. What is session-based authentication?</h2>
+<p>After a successful login, PHP stores administrator information in a server-side session. Protected pages check the session before granting access.</p>
+<h2>9. How is the website responsive?</h2>
+<p>The website uses flexible layouts, CSS Grid, Flexbox and media queries. These features adapt the interface to different screen widths.</p>
+<h2>10. How are projects displayed?</h2>
+<p>PHP executes a MySQL query, retrieves all project records and generates one project card for each record.</p>
+<h2>11. What is SQL injection?</h2>
+<p>SQL injection occurs when malicious input changes the intended database query. Prepared statements help prevent this attack.</p>
+<h2>12. What is XSS?</h2>
+<p>Cross-site scripting occurs when malicious scripts are displayed as trusted page content. The project uses <code>htmlspecialchars()</code> to escape database values before displaying them.</p>
+<h2>13. Where is JavaScript used?</h2>
+<p>JavaScript is used for mobile navigation, theme switching, project filtering, form validation, reveal animations and the automatic copyright year.</p>
+<h2>14. What happens after a visitor submits the form?</h2>
+<p>JavaScript first validates the form in the browser. PHP then validates it again, inserts the valid data into the <code>messages</code> table and redirects the visitor with a status message.</p>
+<h2>15. What would you improve for production deployment?</h2>
+<p>I would add CSRF protection, HTTPS, environment-based credentials, rate limiting, secure image uploads, SMTP email delivery and administrator password management.</p>
+<h1>Next Steps</h1>
+<ol>
+<li>Create the <code>personal-portfolio</code> folder inside XAMPP’s <code>htdocs</code> directory.</li>
+<li>Copy each source-code section into the correctly named file.</li>
+<li>Import <code>database.sql</code> through phpMyAdmin.</li>
+<li>Replace the sample name, email and profile information with your own details.</li>
+<li>Replace the sample project records with your real or academic projects.</li>
+<li>Test the public page and administrator dashboard.</li>
+<li>Capture screenshots of the homepage, project section, contact form and dashboard for the presentation.</li>
+<li>Transfer the 12 slide sections into PowerPoint or Google Slides.</li>
+<li>Practise the five-minute demonstration and viva answers.</li>
+<li>Change the default administrator password before publishing the website online.</li>
+</ol></div></body></html>

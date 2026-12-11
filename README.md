@@ -1,11 +1,39 @@
-<div align="center">
+# Arafat Rahman — Personal Portfolio Website
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+A responsive, full-stack personal portfolio website built with React, TypeScript, Tailwind CSS, Express, and SQLite.
 
-  <h1>Built with AI Studio</h2>
+## Features
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+- **Home / Hero**: Editorial intro, studio showcase, social links, direct CV download (`/resume.pdf`), and Light/Dark mode toggle.
+- **About**: Interactive biography, career objective, tooling overview, and academic foundation.
+- **Skills**: Filterable across Programming Languages, Frontend, Backend, Databases, and Tools.
+- **Featured Projects**: Bento showcase with category filtering, Problem/Solution breakdowns, GitHub & Live Demo links, and detail lightbox.
+- **Education, Experience & Certifications**: Dedicated academic background, internships/volunteering, and verified credential links.
+- **Contact Form & Admin CMS**: Server-validated contact submissions and a protected Admin Portal (`/admin`) to add/edit/delete projects and manage visitor messages.
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## Getting Started
 
-</div>
+```bash
+npm install
+npm run dev
+```
+
+For a production build:
+
+```bash
+npm run build
+npm start
+```
+
+## Updating Content
+
+- **Profile, Skills, Education, Experience, Certifications**: Edit `src/data/profile.ts`.
+- **CV / Résumé PDF**: Replace `public/resume.pdf` with your updated PDF.
+- **Favicon**: Replace `public/favicon.svg`.
+- **Projects & Messages**: Manage live via the **Admin Portal** (`/admin`).
+
+## Environment Variables
+
+Copy `.env.example` if configuring locally:
+
+- `ADMIN_PASSCODE` (optional): Set a server-side admin passcode in production or AI Studio Secrets. If unset, the Admin Portal prompts you to claim an initial administrator account on first run.
