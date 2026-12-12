@@ -142,6 +142,16 @@ export function PortfolioView({
       return;
     }
 
+    const openMailtoFallback = () => {
+      const mailBody = `From: ${name.trim()} (${email.trim()})\n\n${message.trim()}`;
+      const mailtoHref = `mailto:${PROFILE.email}?subject=${encodeURIComponent(subject.trim())}&body=${encodeURIComponent(mailBody)}`;
+      window.location.href = mailtoHref;
+      setContactStatus({
+        type: 'success',
+        text: `Static hosting mode detected — opening your email client to send directly to ${PROFILE.email}.`,
+      });
+    };
+
     setSubmittingContact(true);
     try {
       const res = await fetch('/api/contact', {
@@ -154,6 +164,11 @@ export function PortfolioView({
           message: message.trim(),
         }),
       });
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json') || res.status === 404 || res.status === 405) {
+        openMailtoFallback();
+        return;
+      }
       const data = (await res.json()) as { message?: string; error?: string };
       if (!res.ok) {
         setContactStatus({
@@ -173,10 +188,7 @@ export function PortfolioView({
       setMessage('');
       setFieldErrors({});
     } catch {
-      setContactStatus({
-        type: 'error',
-        text: 'Network error while submitting your message. Please try again.',
-      });
+      openMailtoFallback();
     } finally {
       setSubmittingContact(false);
     }

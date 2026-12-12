@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AdminDashboard } from './components/AdminDashboard';
 import { PortfolioView } from './components/PortfolioView';
+import { DEFAULT_PROJECTS } from './data/projects';
 import type { Project } from './types/portfolio';
 
 type AppRoute = 'portfolio' | 'admin';
@@ -67,13 +68,15 @@ export default function App() {
     setProjectsError('');
     try {
       const res = await fetch('/api/projects');
-      if (!res.ok) {
-        throw new Error('Could not load projects from the server.');
+      const contentType = res.headers.get('content-type') || '';
+      if (!res.ok || !contentType.includes('application/json')) {
+        setProjects(DEFAULT_PROJECTS);
+        return;
       }
-      const data = (await res.json()) as { projects: Project[] };
-      setProjects(data.projects);
-    } catch (err) {
-      setProjectsError(err instanceof Error ? err.message : 'Unable to load projects.');
+      const data = (await res.json()) as { projects?: Project[] };
+      setProjects(Array.isArray(data.projects) ? data.projects : DEFAULT_PROJECTS);
+    } catch {
+      setProjects(DEFAULT_PROJECTS);
     } finally {
       setLoadingProjects(false);
     }

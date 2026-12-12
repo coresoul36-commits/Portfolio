@@ -70,11 +70,20 @@ export function AdminDashboard({
   const loadStatus = useCallback(async () => {
     try {
       const res = await fetch('/api/admin/status');
-      if (!res.ok) throw new Error('Unable to inspect admin status.');
+      const contentType = res.headers.get('content-type') || '';
+      if (!res.ok || !contentType.includes('application/json')) {
+        throw new Error(
+          'Admin CMS requires the Node.js & SQLite server (npm start). On static hosting such as Vercel, the public portfolio remains active while admin editing is disabled.'
+        );
+      }
       const data = (await res.json()) as AdminStatus;
       setStatus(data);
     } catch (err) {
-      setStatusError(err instanceof Error ? err.message : 'Unable to reach server.');
+      setStatusError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to reach the admin backend server.'
+      );
     }
   }, []);
 
@@ -360,7 +369,7 @@ export function AdminDashboard({
               <span>Portfolio CMS</span>
             </div>
 
-            {statusError && (
+            {statusError ? (
               <div
                 role="alert"
                 className="mt-4 flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-200"
@@ -368,9 +377,7 @@ export function AdminDashboard({
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{statusError}</span>
               </div>
-            )}
-
-            {!status ? (
+            ) : !status ? (
               <p className="mt-6 text-sm text-slate-500 dark:text-slate-400">Checking administrator status…</p>
             ) : status.requiresSetup ? (
               <>

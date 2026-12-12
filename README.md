@@ -28,9 +28,16 @@ npm start
 ## Updating Content
 
 - **Profile, Skills, Education, Experience, Certifications**: Edit `src/data/profile.ts`.
+- **Static Projects Fallback (for Vercel)**: Edit `src/data/projects.ts`.
 - **CV / Résumé PDF**: Replace `public/resume.pdf` with your updated PDF.
 - **Favicon**: Replace `public/favicon.svg`.
-- **Projects & Messages**: Manage live via the **Admin Portal** (`/admin`).
+- **Projects & Messages (Full-Stack Node Mode)**: Manage live via the **Admin Portal** (`/admin`).
+
+## Deploying to Vercel
+
+- Framework Preset: **Vite** (`npm run build`, output directory `dist`).
+- `vercel.json` is preconfigured for SPA route rewrites while preserving static assets (`/resume.pdf`, `/favicon.svg`) and `/api/*`.
+- On static Vercel deployments without a Node server, projects render from `src/data/projects.ts` and the contact form falls back to `mailto:`.
 
 ## Environment Variables
 
