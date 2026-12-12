@@ -30,7 +30,7 @@ export function Navbar({ onOpenAdmin, theme, onToggleTheme }: NavbarProps) {
           href="#home"
           className="font-display text-2xl font-bold tracking-tight text-slate-950 whitespace-nowrap shrink-0 dark:text-white"
         >
-          {PROFILE.name.split(' ')[0]}
+          {PROFILE.displayName}
           <span className="text-blue-600 dark:text-blue-400">.</span>
         </a>
 

@@ -1,4 +1,4 @@
-# Arafat Rahman — Personal Portfolio Website
+# Md Ziad Hossain — Personal Portfolio Website
 
 A responsive, full-stack personal portfolio website built with React, TypeScript, Tailwind CSS, Express, and SQLite.
 

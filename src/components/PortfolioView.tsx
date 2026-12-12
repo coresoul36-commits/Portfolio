@@ -233,11 +233,13 @@ export function PortfolioView({
                       </defs>
                       <text className="fill-current font-mono text-[9.5px] font-semibold tracking-[0.22em] uppercase">
                         <textPath href="#hero-seal-path">
-                          PORTFOLIO · ARAFAT RAHMAN · CSE ·
+                          PORTFOLIO · {PROFILE.name.toUpperCase()} · CSE ·
                         </textPath>
                       </text>
                     </svg>
-                    <span className="absolute font-display text-base font-bold">AR</span>
+                    <span className="absolute font-display text-base font-bold">
+                      {PROFILE.shortMark}
+                    </span>
                   </div>
                   <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                     <span className="font-semibold text-slate-900 dark:text-slate-200">
@@ -253,7 +255,7 @@ export function PortfolioView({
                 <h1 className="font-display text-5xl leading-[0.94] font-semibold tracking-tight text-slate-950 uppercase sm:text-6xl lg:text-[64px] dark:text-white">
                   I AM
                   <span className="block text-blue-600 dark:text-blue-400">
-                    {PROFILE.name.split(' ')[0]}
+                    {PROFILE.displayName}
                   </span>
                 </h1>
               </div>
@@ -271,7 +273,7 @@ export function PortfolioView({
                   viewBox="0 0 280 340"
                   className="h-auto w-full max-w-[260px]"
                   role="img"
-                  aria-label="Arafat Rahman editorial developer silhouette"
+                  aria-label={`${PROFILE.name} editorial developer silhouette`}
                 >
                   <defs>
                     <linearGradient id="portrait-suit" x1="0" y1="0" x2="0" y2="1">
@@ -319,7 +321,7 @@ export function PortfolioView({
                     textAnchor="middle"
                     className="fill-white font-display text-[28px] font-semibold tracking-wider dark:fill-slate-950"
                   >
-                    AR
+                    {PROFILE.shortMark}
                   </text>
                 </svg>
 
@@ -507,7 +509,7 @@ export function PortfolioView({
               <div className="space-y-5">
                 <div className="flex items-center justify-between">
                   <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-sm shadow-blue-600/20">
-                    <span className="font-display text-sm font-bold">AR</span>
+                    <span className="font-display text-sm font-bold">{PROFILE.shortMark}</span>
                   </div>
                   <div className="flex gap-1.5" role="tablist" aria-label="About focus">
                     {(Object.keys(PROFILE.aboutTabs) as AboutTab[]).map((key, i) => {
@@ -1204,7 +1206,7 @@ export function PortfolioView({
               href="#home"
               className="font-display text-2xl font-bold tracking-tight text-slate-950 dark:text-white"
             >
-              {PROFILE.name.split(' ')[0]}
+              {PROFILE.displayName}
               <span className="text-blue-600 dark:text-blue-400">.</span>
             </a>
             <span className="text-xs text-slate-500 dark:text-slate-400">
